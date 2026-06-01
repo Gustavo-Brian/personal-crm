@@ -1,0 +1,15 @@
+package com.personalcrm.dashboard;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+
+public record DashboardUpcomingEventResponse(
+        DashboardEventType type,
+        Long sourceId,
+        String title,
+        LocalDate eventDate,
+        LocalDateTime eventDateTime,
+        Long contactId,
+        String contactName
+) {
+}

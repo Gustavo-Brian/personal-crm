@@ -16,6 +16,7 @@ The repository is structured as a full-stack product. The stack below lists tech
 - Automatic synchronization between contact birthdays and important dates
 - Appointments with optional contact links and upcoming appointment queries
 - Calculated special dates with contact-specific associations
+- Dashboard summary with owner-scoped totals and upcoming relationship events
 - User-owned contact groups for organizing relationship segments
 - Contact group memberships for assigning owned contacts to owned groups
 - Email normalization and duplicate email protection
@@ -50,6 +51,7 @@ The application is organized as a full-stack product with a Spring Boot backend 
 - Domain entities model users, contacts, contact details, academic formations, important dates, appointments, special date associations, and groups.
 - Flyway migrations keep schema changes explicit and repeatable.
 - Security configuration protects private routes with JWT bearer tokens.
+- Dashboard queries aggregate owner-scoped CRM records into a compact summary for client applications.
 - Shared exception handling returns consistent JSON errors across the API.
 
 ## Persistence
@@ -147,6 +149,12 @@ Special date endpoints:
 | `DELETE` | `/contacts/{contactId}/special-dates/{associationId}` | Removes one special date association from an owned contact. |
 
 Supported special date codes are `NEW_YEAR`, `CARNIVAL`, `GOOD_FRIDAY`, `EASTER`, `MOTHERS_DAY`, `VALENTINES_DAY`, `FRIENDSHIP_DAY`, `FATHERS_DAY`, and `CHRISTMAS`.
+
+Dashboard endpoints:
+
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| `GET` | `/dashboard/summary` | Returns owner-scoped totals and upcoming events across contacts, dates, and appointments. |
 
 Group endpoints:
 
@@ -563,6 +571,47 @@ Response:
 ]
 ```
 
+### Dashboard Summary
+
+Request:
+
+```text
+GET /dashboard/summary?limit=3
+```
+
+Response:
+
+```json
+{
+  "totals": {
+    "contacts": 12,
+    "groups": 4,
+    "appointments": 8,
+    "importantDates": 6,
+    "specialDateAssociations": 5
+  },
+  "upcomingEvents": [
+    {
+      "type": "SPECIAL_DATE",
+      "sourceId": 55,
+      "title": "Christmas",
+      "eventDate": "2026-12-25",
+      "contactId": 10,
+      "contactName": "Grace Hopper"
+    },
+    {
+      "type": "APPOINTMENT",
+      "sourceId": 50,
+      "title": "Coffee chat",
+      "eventDate": "2030-02-10",
+      "eventDateTime": "2030-02-10T09:30:00",
+      "contactId": 10,
+      "contactName": "Grace Hopper"
+    }
+  ]
+}
+```
+
 ### Create Group
 
 Request:
@@ -800,7 +849,7 @@ Backend environment variables:
 
 ## Testing
 
-The backend test suite covers authentication, credential updates, JWT token handling, protected route authorization, contact persistence, contact API behavior, birthday synchronization, academic formation behavior, important date behavior, appointment behavior, special date behavior, group behavior, group membership behavior, ownership isolation, request validation, repository persistence, password hashing, duplicate email protection, and Flyway migration startup with H2.
+The backend test suite covers authentication, credential updates, JWT token handling, protected route authorization, contact persistence, contact API behavior, birthday synchronization, academic formation behavior, important date behavior, appointment behavior, special date behavior, dashboard summaries, group behavior, group membership behavior, ownership isolation, request validation, repository persistence, password hashing, duplicate email protection, and Flyway migration startup with H2.
 
 ```bash
 cd backend

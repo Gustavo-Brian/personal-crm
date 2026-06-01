@@ -8,6 +8,10 @@ public interface ContactSpecialDateAssociationRepository extends JpaRepository<C
 
     List<ContactSpecialDateAssociation> findByContactId(Long contactId);
 
+    List<ContactSpecialDateAssociation> findByContactOwnerId(Long ownerId);
+
+    long countByContactOwnerId(Long ownerId);
+
     Optional<ContactSpecialDateAssociation> findByIdAndContactId(Long id, Long contactId);
 
     Optional<ContactSpecialDateAssociation> findByContactIdAndCode(Long contactId, SpecialDateCode code);

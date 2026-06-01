@@ -9,6 +9,8 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
 
     List<Appointment> findByOwnerIdOrderByStartsAtAscTitleAsc(Long ownerId);
 
+    long countByOwnerId(Long ownerId);
+
     List<Appointment> findByOwnerIdAndStartsAtGreaterThanEqualOrderByStartsAtAscTitleAsc(
             Long ownerId,
             LocalDateTime startsAt
