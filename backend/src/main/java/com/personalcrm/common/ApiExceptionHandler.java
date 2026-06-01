@@ -7,6 +7,8 @@ import com.personalcrm.contact.AcademicFormationNotFoundException;
 import com.personalcrm.contact.ContactNotFoundException;
 import com.personalcrm.contact.ImportantDateNotFoundException;
 import com.personalcrm.group.GroupNotFoundException;
+import com.personalcrm.specialdate.InvalidSpecialDateYearException;
+import com.personalcrm.specialdate.SpecialDateAssociationNotFoundException;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
@@ -65,6 +67,18 @@ public class ApiExceptionHandler {
     @ExceptionHandler(GroupNotFoundException.class)
     @ResponseStatus(HttpStatus.NOT_FOUND)
     public ApiError handleGroupNotFound(GroupNotFoundException exception) {
+        return ApiError.of(exception.getMessage());
+    }
+
+    @ExceptionHandler(SpecialDateAssociationNotFoundException.class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    public ApiError handleSpecialDateAssociationNotFound(SpecialDateAssociationNotFoundException exception) {
+        return ApiError.of(exception.getMessage());
+    }
+
+    @ExceptionHandler(InvalidSpecialDateYearException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public ApiError handleInvalidSpecialDateYear(InvalidSpecialDateYearException exception) {
         return ApiError.of(exception.getMessage());
     }
 
