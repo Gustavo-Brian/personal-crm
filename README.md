@@ -18,6 +18,7 @@ The repository is structured as a full-stack product. The stack below lists tech
 - Calculated special dates with contact-specific associations
 - Dashboard summary with owner-scoped totals and upcoming relationship events
 - React frontend scaffold with Vite, TypeScript, and Tailwind CSS
+- Frontend routing, responsive application layout, navigation, and shared page components
 - User-owned contact groups for organizing relationship segments
 - Contact group memberships for assigning owned contacts to owned groups
 - Email normalization and duplicate email protection
@@ -43,8 +44,10 @@ The repository is structured as a full-stack product. The stack below lists tech
 | Build tool | Maven |
 | Frontend language | TypeScript |
 | Frontend library | React |
+| Frontend routing | React Router |
 | Frontend build tool | Vite |
 | Frontend styling | Tailwind CSS |
+| Frontend icons | Lucide React |
 
 ## Architecture
 
@@ -57,6 +60,7 @@ The application is organized as a full-stack product with a Spring Boot backend 
 - Flyway migrations keep schema changes explicit and repeatable.
 - Security configuration protects private routes with JWT bearer tokens.
 - Dashboard queries aggregate owner-scoped CRM records into a compact summary for client applications.
+- Frontend routing defines dashboard, contacts, groups, appointments, dates, and not-found views inside a shared responsive layout.
 - Shared exception handling returns consistent JSON errors across the API.
 
 ## Persistence
