@@ -19,6 +19,7 @@ The repository is structured as a full-stack product. The stack below lists tech
 - Dashboard summary with owner-scoped totals and upcoming relationship events
 - React frontend scaffold with Vite, TypeScript, and Tailwind CSS
 - Frontend routing, responsive application layout, navigation, and shared page components
+- Centralized frontend API client, environment configuration, token storage, and authentication state
 - User-owned contact groups for organizing relationship segments
 - Contact group memberships for assigning owned contacts to owned groups
 - Email normalization and duplicate email protection
@@ -61,6 +62,7 @@ The application is organized as a full-stack product with a Spring Boot backend 
 - Security configuration protects private routes with JWT bearer tokens.
 - Dashboard queries aggregate owner-scoped CRM records into a compact summary for client applications.
 - Frontend routing defines dashboard, contacts, groups, appointments, dates, and not-found views inside a shared responsive layout.
+- The frontend API layer reads its base URL from Vite environment variables and attaches stored bearer tokens to outgoing API requests.
 - Shared exception handling returns consistent JSON errors across the API.
 
 ## Persistence
@@ -831,18 +833,30 @@ http://localhost:8080/api
 
 The frontend workspace is implemented with React, TypeScript, Vite, and Tailwind CSS. No frontend runtime is required to run the backend API.
 
-Install dependencies and start the client from that workspace:
+Create the frontend environment file, install dependencies, and start the client from that workspace.
 
-```bash
+PowerShell:
+
+```powershell
 cd frontend
+Copy-Item .env.example .env
 npm install
 npm run dev
 ```
 
-Frontend environment files should stay out of Git. When the client calls the backend API, the client API base URL should point to:
+Bash:
 
-```text
-http://localhost:8080/api
+```bash
+cd frontend
+cp .env.example .env
+npm install
+npm run dev
+```
+
+Frontend environment files should stay out of Git. The committed `.env.example` documents the expected local API URL:
+
+```env
+VITE_API_BASE_URL=http://localhost:8080/api
 ```
 
 Run frontend checks:
@@ -865,6 +879,12 @@ Backend environment variables:
 | `JWT_SECRET` | `personal-crm-local-jwt-secret-key-change-me` |
 | `JWT_ISSUER` | `personal-crm` |
 | `JWT_EXPIRATION_SECONDS` | `3600` |
+
+Frontend environment variables:
+
+| Variable | Default |
+| --- | --- |
+| `VITE_API_BASE_URL` | `http://localhost:8080/api` |
 
 ## Testing
 

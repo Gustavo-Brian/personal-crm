@@ -1,11 +1,15 @@
-import { Menu } from 'lucide-react';
+import { LogOut, Menu } from 'lucide-react';
 import { NavLink, Outlet } from 'react-router-dom';
+import { useAuth } from '../../features/auth/AuthContext';
 import { navigationItems } from './navigationItems';
 
 const activeNavClass = 'bg-zinc-950 text-white';
 const inactiveNavClass = 'text-zinc-600 hover:bg-zinc-100 hover:text-zinc-950';
 
 export function AppLayout() {
+  const { isAuthenticated, logout, user } = useAuth();
+  const displayName = user?.name || 'Guest';
+
   return (
     <div className="min-h-screen bg-zinc-50 text-zinc-950">
       <aside className="fixed inset-y-0 left-0 hidden w-72 border-r border-zinc-200 bg-white px-4 py-5 lg:block">
@@ -31,6 +35,28 @@ export function AppLayout() {
             </NavLink>
           ))}
         </nav>
+
+        <div className="absolute inset-x-4 bottom-5 rounded-md border border-zinc-200 bg-zinc-50 p-3">
+          <p className="text-xs font-semibold uppercase text-zinc-500">Session</p>
+          <div className="mt-2 flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="truncate text-sm font-medium text-zinc-950">{displayName}</p>
+              <p className="text-xs text-zinc-500">
+                {isAuthenticated ? 'JWT token active' : 'No JWT token'}
+              </p>
+            </div>
+            {isAuthenticated ? (
+              <button
+                aria-label="End session"
+                className="rounded-md p-2 text-zinc-500 hover:bg-zinc-200 hover:text-zinc-950"
+                type="button"
+                onClick={logout}
+              >
+                <LogOut aria-hidden="true" className="h-4 w-4" />
+              </button>
+            ) : null}
+          </div>
+        </div>
       </aside>
 
       <div className="lg:pl-72">
