@@ -1,6 +1,6 @@
 # Personal CRM
 
-Personal CRM is a full-stack web application for managing personal and professional relationships. The backend provides authenticated user accounts, JWT-based authorization, user-scoped contact records, contact details, appointments, special date associations, database migrations, validation, and automated tests.
+Personal CRM is a full-stack web application for managing personal and professional relationships. The backend provides authenticated user accounts, JWT-based authorization, user-scoped contact records, contact details, appointments, special date associations, database migrations, validation, and automated tests. The frontend workspace provides the React and TypeScript foundation for the CRM client.
 
 The repository is structured as a full-stack product. The stack below lists technologies already present in the codebase.
 
@@ -17,6 +17,7 @@ The repository is structured as a full-stack product. The stack below lists tech
 - Appointments with optional contact links and upcoming appointment queries
 - Calculated special dates with contact-specific associations
 - Dashboard summary with owner-scoped totals and upcoming relationship events
+- React frontend scaffold with Vite, TypeScript, and Tailwind CSS
 - User-owned contact groups for organizing relationship segments
 - Contact group memberships for assigning owned contacts to owned groups
 - Email normalization and duplicate email protection
@@ -40,6 +41,10 @@ The repository is structured as a full-stack product. The stack below lists tech
 | Database | MySQL |
 | Backend tests | JUnit, Spring Boot Test, H2 |
 | Build tool | Maven |
+| Frontend language | TypeScript |
+| Frontend library | React |
+| Frontend build tool | Vite |
+| Frontend styling | Tailwind CSS |
 
 ## Architecture
 
@@ -755,6 +760,8 @@ Requirements:
 
 - Java 21
 - Maven
+- Node.js 20.19 or newer
+- npm
 - MySQL 8
 
 ### Database Setup
@@ -818,9 +825,9 @@ http://localhost:8080/api
 
 ### Frontend Workspace
 
-The frontend workspace is `frontend/`. No frontend runtime is required to run the backend API.
+The frontend workspace is implemented with React, TypeScript, Vite, and Tailwind CSS. No frontend runtime is required to run the backend API.
 
-When a frontend package is present, install dependencies and start the client from that workspace:
+Install dependencies and start the client from that workspace:
 
 ```bash
 cd frontend
@@ -828,10 +835,18 @@ npm install
 npm run dev
 ```
 
-Frontend environment files should stay out of Git. The client API base URL should point to:
+Frontend environment files should stay out of Git. When the client calls the backend API, the client API base URL should point to:
 
 ```text
 http://localhost:8080/api
+```
+
+Run frontend checks:
+
+```bash
+cd frontend
+npm run typecheck
+npm run build
 ```
 
 ## Configuration
