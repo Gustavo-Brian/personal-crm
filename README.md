@@ -20,6 +20,7 @@ The repository is structured as a full-stack product. The stack below lists tech
 - React frontend scaffold with Vite, TypeScript, and Tailwind CSS
 - Frontend routing, responsive application layout, navigation, and shared page components
 - Centralized frontend API client, environment configuration, token storage, and authentication state
+- Frontend login page, protected client routes, and authenticated redirect handling
 - User-owned contact groups for organizing relationship segments
 - Contact group memberships for assigning owned contacts to owned groups
 - Email normalization and duplicate email protection
@@ -63,6 +64,7 @@ The application is organized as a full-stack product with a Spring Boot backend 
 - Dashboard queries aggregate owner-scoped CRM records into a compact summary for client applications.
 - Frontend routing defines dashboard, contacts, groups, appointments, dates, and not-found views inside a shared responsive layout.
 - The frontend API layer reads its base URL from Vite environment variables and attaches stored bearer tokens to outgoing API requests.
+- Protected frontend routes redirect unauthenticated users to the login page and preserve the intended destination after successful authentication.
 - Shared exception handling returns consistent JSON errors across the API.
 
 ## Persistence
@@ -853,17 +855,17 @@ npm install
 npm run dev
 ```
 
-Frontend environment files should stay out of Git. The committed `.env.example` documents the expected local API URL:
+Frontend environment files should stay out of Git. The committed `.env.example` uses the Vite proxy so browser requests stay on the frontend origin during local development:
 
 ```env
-VITE_API_BASE_URL=http://localhost:8080/api
+VITE_API_BASE_URL=/api
 ```
 
 Run frontend checks:
 
 ```bash
 cd frontend
-npm run typecheck
+npm test
 npm run build
 ```
 
@@ -884,7 +886,7 @@ Frontend environment variables:
 
 | Variable | Default |
 | --- | --- |
-| `VITE_API_BASE_URL` | `http://localhost:8080/api` |
+| `VITE_API_BASE_URL` | `/api` |
 
 ## Testing
 
@@ -897,4 +899,9 @@ mvn test
 
 ## License
 
-This project is licensed under the MIT License.
+This project is proprietary software. The source code, documentation, database
+schema, user interface, and related assets are protected by the Proprietary SaaS
+License in the `LICENSE` file.
+
+The project may not be copied, modified, distributed, sublicensed, sold, or used
+commercially without prior written permission from the copyright holder.
