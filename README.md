@@ -11,6 +11,8 @@ The repository is structured as a full-stack product. The stack below lists tech
 - Authenticated profile and credential updates
 - User-owned contact CRUD operations
 - Contact details with phone numbers, email addresses, address data, birthday, organization, job title, and notes
+- Contact context with relationship, gender, sexuality, and social profile fields
+- Occupation history records linked to contacts
 - Academic formation records linked to contacts
 - Important dates linked to contacts
 - Automatic synchronization between contact birthdays and important dates
@@ -71,9 +73,11 @@ The application is organized as a full-stack product with a Spring Boot backend 
 
 The schema includes `users` for account identity and `contacts` for user-owned relationship records. Contact data is scoped by owner so each authenticated user can only access their own CRM records.
 
-Contacts support optional phone numbers, email addresses, address fields, notes, birthday, organization, and job title. Phone numbers and email addresses are stored as ordered contact details, while address and note fields are stored with the contact record.
+Contacts support optional phone numbers, email addresses, address fields, notes, birthday, organization, job title, relationship context, gender, sexuality, and social profile fields. Phone numbers and email addresses are stored as ordered contact details, while address, notes, relationship, and social context fields are stored with the contact record.
 
 Academic formations are linked to contacts and protected through the same ownership rules as contact records. This keeps education history available as structured CRM data without allowing one user to access another user's contact details.
+
+Occupation records are linked to contacts and protected through the same owner-scoped access rules. They store title, organization, area, start date, end date, current-role status, and description so a contact can have more than one professional role over time.
 
 Important dates are linked to contacts and can store relationship-specific dates such as birthdays, anniversaries, work events, family dates, or other reminders. Each record keeps a title, date, category, and optional description under the same owner-scoped access rules as contacts.
 
@@ -128,6 +132,16 @@ Academic formation endpoints:
 | `GET` | `/contacts/{contactId}/academic-formations/{formationId}` | Returns one academic formation by id. |
 | `PUT` | `/contacts/{contactId}/academic-formations/{formationId}` | Updates one academic formation by id. |
 | `DELETE` | `/contacts/{contactId}/academic-formations/{formationId}` | Deletes one academic formation by id. |
+
+Occupation endpoints:
+
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| `GET` | `/contacts/{contactId}/occupations` | Lists occupations for an owned contact. |
+| `POST` | `/contacts/{contactId}/occupations` | Creates an occupation for an owned contact. |
+| `GET` | `/contacts/{contactId}/occupations/{occupationId}` | Returns one occupation by id. |
+| `PUT` | `/contacts/{contactId}/occupations/{occupationId}` | Updates one occupation by id. |
+| `DELETE` | `/contacts/{contactId}/occupations/{occupationId}` | Deletes one occupation by id. |
 
 Important date endpoints:
 
@@ -269,38 +283,9 @@ Request:
   "organization": "US Navy",
   "jobTitle": "Computer Scientist",
   "birthday": "1906-12-09",
-  "phoneNumbers": [
-    {
-      "label": "work",
-      "number": "+1-555-0100"
-    }
-  ],
-  "emailAddresses": [
-    {
-      "label": "primary",
-      "email": "grace.hopper@example.com"
-    }
-  ],
-  "address": {
-    "street": "1 Navy Way",
-    "city": "Arlington",
-    "state": "VA",
-    "postalCode": "22201",
-    "country": "USA"
-  },
-  "notes": "COBOL pioneer and compiler leader."
-}
-```
-
-Response:
-
-```json
-{
-  "id": 10,
-  "name": "Grace Hopper",
-  "organization": "US Navy",
-  "jobTitle": "Computer Scientist",
-  "birthday": "1906-12-09",
+  "gender": "Female",
+  "sexuality": "Prefer not to say",
+  "relationship": "Professional mentor",
   "phoneNumbers": [
     {
       "label": "work",
@@ -321,6 +306,45 @@ Response:
     "country": "USA"
   },
   "notes": "COBOL pioneer and compiler leader.",
+  "linkedin": "https://www.linkedin.com/in/grace-hopper",
+  "telegram": "@gracehopper"
+}
+```
+
+Response:
+
+```json
+{
+  "id": 10,
+  "name": "Grace Hopper",
+  "organization": "US Navy",
+  "jobTitle": "Computer Scientist",
+  "birthday": "1906-12-09",
+  "gender": "Female",
+  "sexuality": "Prefer not to say",
+  "relationship": "Professional mentor",
+  "phoneNumbers": [
+    {
+      "label": "work",
+      "number": "+1-555-0100"
+    }
+  ],
+  "emailAddresses": [
+    {
+      "label": "primary",
+      "email": "grace.hopper@example.com"
+    }
+  ],
+  "address": {
+    "street": "1 Navy Way",
+    "city": "Arlington",
+    "state": "VA",
+    "postalCode": "22201",
+    "country": "USA"
+  },
+  "notes": "COBOL pioneer and compiler leader.",
+  "linkedin": "https://www.linkedin.com/in/grace-hopper",
+  "telegram": "@gracehopper",
   "createdAt": "2026-05-21T12:00:00",
   "updatedAt": "2026-05-21T12:00:00"
 }
@@ -338,6 +362,9 @@ Response:
     "organization": "US Navy",
     "jobTitle": "Computer Scientist",
     "birthday": "1906-12-09",
+    "gender": "Female",
+    "sexuality": "Prefer not to say",
+    "relationship": "Professional mentor",
     "phoneNumbers": [
       {
         "label": "work",
@@ -358,6 +385,8 @@ Response:
       "country": "USA"
     },
     "notes": "COBOL pioneer and compiler leader.",
+    "linkedin": "https://www.linkedin.com/in/grace-hopper",
+    "telegram": "@gracehopper",
     "createdAt": "2026-05-21T12:00:00",
     "updatedAt": "2026-05-21T12:00:00"
   }
@@ -411,6 +440,62 @@ Response:
     "startDate": "2010-02-01",
     "endDate": "2014-12-15",
     "description": "Undergraduate studies.",
+    "createdAt": "2026-05-21T12:00:00",
+    "updatedAt": "2026-05-21T12:00:00"
+  }
+]
+```
+
+### Create Occupation
+
+Request:
+
+```json
+{
+  "title": "Computer Scientist",
+  "organization": "US Navy",
+  "area": "Computing",
+  "startDate": "1944-01-01",
+  "endDate": null,
+  "currentRole": true,
+  "description": "Compiler and programming language work."
+}
+```
+
+Response:
+
+```json
+{
+  "id": 32,
+  "contactId": 10,
+  "title": "Computer Scientist",
+  "organization": "US Navy",
+  "area": "Computing",
+  "startDate": "1944-01-01",
+  "endDate": null,
+  "currentRole": true,
+  "description": "Compiler and programming language work.",
+  "createdAt": "2026-05-21T12:00:00",
+  "updatedAt": "2026-05-21T12:00:00"
+}
+```
+
+### List Occupations
+
+Response:
+
+```json
+[
+  {
+    "id": 32,
+    "contactId": 10,
+    "title": "Computer Scientist",
+    "organization": "US Navy",
+    "area": "Computing",
+    "startDate": "1944-01-01",
+    "endDate": null,
+    "currentRole": true,
+    "description": "Compiler and programming language work.",
     "createdAt": "2026-05-21T12:00:00",
     "updatedAt": "2026-05-21T12:00:00"
   }
@@ -749,7 +834,7 @@ Response:
 
 ### Error Response
 
-Validation, duplicate email, invalid login, invalid current password, missing contact, missing academic formation, missing important date, missing appointment, missing special date association, unsupported special date year, and missing group errors are returned in a consistent JSON format.
+Validation, duplicate email, invalid login, invalid current password, missing contact, missing academic formation, missing occupation, missing important date, missing appointment, missing special date association, unsupported special date year, and missing group errors are returned in a consistent JSON format.
 
 ```json
 {
@@ -890,7 +975,7 @@ Frontend environment variables:
 
 ## Testing
 
-The backend test suite covers authentication, credential updates, JWT token handling, protected route authorization, contact persistence, contact API behavior, birthday synchronization, academic formation behavior, important date behavior, appointment behavior, special date behavior, dashboard summaries, group behavior, group membership behavior, ownership isolation, request validation, repository persistence, password hashing, duplicate email protection, and Flyway migration startup with H2.
+The backend test suite covers authentication, credential updates, JWT token handling, protected route authorization, contact persistence, contact API behavior, birthday synchronization, academic formation behavior, occupation behavior, important date behavior, appointment behavior, special date behavior, dashboard summaries, group behavior, group membership behavior, ownership isolation, request validation, repository persistence, password hashing, duplicate email protection, and Flyway migration startup with H2.
 
 ```bash
 cd backend

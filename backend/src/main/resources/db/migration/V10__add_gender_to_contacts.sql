@@ -1,0 +1,1 @@
+ALTER TABLE contacts ADD gender VARCHAR(40) NULL;

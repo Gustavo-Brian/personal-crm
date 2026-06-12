@@ -2,7 +2,6 @@ package com.personalcrm.contact;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
 import java.util.List;
@@ -20,18 +19,48 @@ public record ContactRequest(
 
         LocalDate birthday,
 
-        @Valid
-        @Size(max = 20, message = "Phone numbers must have at most 20 entries")
-        List<@Valid @NotNull(message = "Phone number entry is required") ContactPhoneRequest> phoneNumbers,
+        @Size(max = 40, message = "Gender must have at most 40 characters")
+        String gender,
+
+        @Size(max = 40, message = "Sexuality must have at most 40 characters")
+        String sexuality,
+
+        @Size(max = 80, message = "Relationship must have at most 80 characters")
+        String relationship,
 
         @Valid
-        @Size(max = 20, message = "Email addresses must have at most 20 entries")
-        List<@Valid @NotNull(message = "Email address entry is required") ContactEmailRequest> emailAddresses,
+        @Size(max = 20, message = "A contact can have at most 20 phone numbers")
+        List<ContactPhoneRequest> phoneNumbers,
+
+        @Valid
+        @Size(max = 20, message = "A contact can have at most 20 email addresses")
+        List<ContactEmailRequest> emailAddresses,
 
         @Valid
         ContactAddressRequest address,
 
         @Size(max = 2000, message = "Notes must have at most 2000 characters")
-        String notes
+        String notes,
+
+        @Size(max = 160, message = "Instagram must have at most 160 characters")
+        String instagram,
+
+        @Size(max = 160, message = "WhatsApp must have at most 160 characters")
+        String whatsapp,
+
+        @Size(max = 160, message = "Twitter must have at most 160 characters")
+        String twitter,
+
+        @Size(max = 160, message = "Discord must have at most 160 characters")
+        String discord,
+
+        @Size(max = 160, message = "LinkedIn must have at most 160 characters")
+        String linkedin,
+
+        @Size(max = 160, message = "Telegram must have at most 160 characters")
+        String telegram,
+
+        @Size(max = 160, message = "TikTok must have at most 160 characters")
+        String tiktok
 ) {
 }

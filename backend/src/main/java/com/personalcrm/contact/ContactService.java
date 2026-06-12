@@ -2,6 +2,7 @@ package com.personalcrm.contact;
 
 import com.personalcrm.user.User;
 import com.personalcrm.user.UserRepository;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -44,10 +45,22 @@ public class ContactService {
                 normalizeOptional(request.organization()),
                 normalizeOptional(request.jobTitle()),
                 request.birthday(),
+                normalizeOptional(request.gender()),
+                normalizeOptional(request.sexuality()),
                 toAddress(request.address()),
                 normalizeOptional(request.notes()),
                 toPhoneNumbers(request.phoneNumbers()),
                 toEmailAddresses(request.emailAddresses())
+        );
+        contact.updateContactContext(
+                normalizeOptional(request.relationship()),
+                normalizeOptional(request.instagram()),
+                normalizeOptional(request.whatsapp()),
+                normalizeOptional(request.twitter()),
+                normalizeOptional(request.discord()),
+                normalizeOptional(request.linkedin()),
+                normalizeOptional(request.telegram()),
+                normalizeOptional(request.tiktok())
         );
 
         Contact savedContact = contactRepository.save(contact);
@@ -68,17 +81,27 @@ public class ContactService {
     public ContactResponse updateContact(String authenticatedEmail, Long contactId, ContactRequest request) {
         User owner = findAuthenticatedUser(authenticatedEmail);
         Contact contact = findOwnedContact(contactId, owner.getId());
-        contact.updateBasicInfo(
+        contact.updateDetails(
                 normalizeRequired(request.name()),
                 normalizeOptional(request.organization()),
                 normalizeOptional(request.jobTitle()),
-                request.birthday()
-        );
-        contact.updateDetails(
+                request.birthday(),
+                normalizeOptional(request.gender()),
+                normalizeOptional(request.sexuality()),
                 toAddress(request.address()),
                 normalizeOptional(request.notes()),
                 toPhoneNumbers(request.phoneNumbers()),
                 toEmailAddresses(request.emailAddresses())
+        );
+        contact.updateContactContext(
+                normalizeOptional(request.relationship()),
+                normalizeOptional(request.instagram()),
+                normalizeOptional(request.whatsapp()),
+                normalizeOptional(request.twitter()),
+                normalizeOptional(request.discord()),
+                normalizeOptional(request.linkedin()),
+                normalizeOptional(request.telegram()),
+                normalizeOptional(request.tiktok())
         );
         birthdayImportantDateSynchronizer.syncBirthdayDateFromContact(contact);
 
@@ -107,6 +130,17 @@ public class ContactService {
         return email.trim().toLowerCase(Locale.ROOT);
     }
 
+    private String normalizeRequired(String value) {
+        return value.trim();
+    }
+
+    private String normalizeOptional(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        return value.trim();
+    }
+
     private ContactAddress toAddress(ContactAddressRequest request) {
         if (request == null) {
             return null;
@@ -128,7 +162,7 @@ public class ContactService {
 
     private List<ContactPhoneNumber> toPhoneNumbers(List<ContactPhoneRequest> requests) {
         if (requests == null) {
-            return List.of();
+            return Collections.emptyList();
         }
 
         return requests.stream()
@@ -141,25 +175,14 @@ public class ContactService {
 
     private List<ContactEmailAddress> toEmailAddresses(List<ContactEmailRequest> requests) {
         if (requests == null) {
-            return List.of();
+            return Collections.emptyList();
         }
 
         return requests.stream()
                 .map(request -> new ContactEmailAddress(
                         normalizeOptional(request.label()),
-                        normalizeEmail(request.email())
+                        normalizeRequired(request.email()).toLowerCase(Locale.ROOT)
                 ))
                 .toList();
-    }
-
-    private String normalizeRequired(String value) {
-        return value.trim();
-    }
-
-    private String normalizeOptional(String value) {
-        if (value == null || value.isBlank()) {
-            return null;
-        }
-        return value.trim();
     }
 }

@@ -72,6 +72,9 @@ class ContactControllerTest {
                   "organization": "  US Navy  ",
                   "jobTitle": "Computer Scientist",
                   "birthday": "1906-12-09",
+                  "gender": " FEMININO ",
+                  "sexuality": " BISSEXUAL ",
+                  "relationship": " Mentora profissional ",
                   "phoneNumbers": [
                     {
                       "label": " work ",
@@ -91,7 +94,14 @@ class ContactControllerTest {
                     "postalCode": "22201",
                     "country": "USA"
                   },
-                  "notes": "  COBOL pioneer  "
+                  "notes": "  COBOL pioneer  ",
+                  "instagram": " @grace ",
+                  "whatsapp": " +1-555-0199 ",
+                  "twitter": " @hopper ",
+                  "discord": " grace#1234 ",
+                  "linkedin": " https://linkedin.example/grace ",
+                  "telegram": " @gracehopper ",
+                  "tiktok": " @compilerqueen "
                 }
                 """);
 
@@ -104,6 +114,9 @@ class ContactControllerTest {
                 .andExpect(jsonPath("$[0].organization").value("US Navy"))
                 .andExpect(jsonPath("$[0].jobTitle").value("Computer Scientist"))
                 .andExpect(jsonPath("$[0].birthday").value("1906-12-09"))
+                .andExpect(jsonPath("$[0].gender").value("FEMININO"))
+                .andExpect(jsonPath("$[0].sexuality").value("BISSEXUAL"))
+                .andExpect(jsonPath("$[0].relationship").value("Mentora profissional"))
                 .andExpect(jsonPath("$[0].phoneNumbers", hasSize(1)))
                 .andExpect(jsonPath("$[0].phoneNumbers[0].label").value("work"))
                 .andExpect(jsonPath("$[0].phoneNumbers[0].number").value("+1-555-0100"))
@@ -116,6 +129,13 @@ class ContactControllerTest {
                 .andExpect(jsonPath("$[0].address.postalCode").value("22201"))
                 .andExpect(jsonPath("$[0].address.country").value("USA"))
                 .andExpect(jsonPath("$[0].notes").value("COBOL pioneer"))
+                .andExpect(jsonPath("$[0].instagram").value("@grace"))
+                .andExpect(jsonPath("$[0].whatsapp").value("+1-555-0199"))
+                .andExpect(jsonPath("$[0].twitter").value("@hopper"))
+                .andExpect(jsonPath("$[0].discord").value("grace#1234"))
+                .andExpect(jsonPath("$[0].linkedin").value("https://linkedin.example/grace"))
+                .andExpect(jsonPath("$[0].telegram").value("@gracehopper"))
+                .andExpect(jsonPath("$[0].tiktok").value("@compilerqueen"))
                 .andExpect(jsonPath("$[0].createdAt", notNullValue()))
                 .andExpect(jsonPath("$[0].updatedAt", notNullValue()));
 
@@ -134,6 +154,9 @@ class ContactControllerTest {
                                   "organization": "",
                                   "jobTitle": "Rear Admiral",
                                   "birthday": "1906-12-09",
+                                  "gender": "OUTRO",
+                                  "sexuality": "PREFERE_NAO_INFORMAR",
+                                  "relationship": "Cliente",
                                   "phoneNumbers": [
                                     {
                                       "label": "mobile",
@@ -157,7 +180,14 @@ class ContactControllerTest {
                                     "postalCode": "",
                                     "country": ""
                                   },
-                                  "notes": ""
+                                  "notes": "",
+                                  "instagram": "",
+                                  "whatsapp": "+1-555-0200",
+                                  "twitter": "",
+                                  "discord": "",
+                                  "linkedin": "https://linkedin.example/grace-brewster",
+                                  "telegram": "",
+                                  "tiktok": ""
                                 }
                                 """))
                 .andExpect(status().isOk())
@@ -165,6 +195,9 @@ class ContactControllerTest {
                 .andExpect(jsonPath("$.name").value("Grace Brewster Hopper"))
                 .andExpect(jsonPath("$.organization").doesNotExist())
                 .andExpect(jsonPath("$.jobTitle").value("Rear Admiral"))
+                .andExpect(jsonPath("$.gender").value("OUTRO"))
+                .andExpect(jsonPath("$.sexuality").value("PREFERE_NAO_INFORMAR"))
+                .andExpect(jsonPath("$.relationship").value("Cliente"))
                 .andExpect(jsonPath("$.phoneNumbers", hasSize(2)))
                 .andExpect(jsonPath("$.phoneNumbers[0].label").value("mobile"))
                 .andExpect(jsonPath("$.phoneNumbers[0].number").value("+1-555-0111"))
@@ -174,7 +207,14 @@ class ContactControllerTest {
                 .andExpect(jsonPath("$.emailAddresses[0].label").value("primary"))
                 .andExpect(jsonPath("$.emailAddresses[0].email").value("grace.brewster@example.com"))
                 .andExpect(jsonPath("$.address").doesNotExist())
-                .andExpect(jsonPath("$.notes").doesNotExist());
+                .andExpect(jsonPath("$.notes").doesNotExist())
+                .andExpect(jsonPath("$.instagram").doesNotExist())
+                .andExpect(jsonPath("$.whatsapp").value("+1-555-0200"))
+                .andExpect(jsonPath("$.twitter").doesNotExist())
+                .andExpect(jsonPath("$.discord").doesNotExist())
+                .andExpect(jsonPath("$.linkedin").value("https://linkedin.example/grace-brewster"))
+                .andExpect(jsonPath("$.telegram").doesNotExist())
+                .andExpect(jsonPath("$.tiktok").doesNotExist());
 
         mockMvc.perform(delete("/contacts/{id}", contactId)
                         .header(HttpHeaders.AUTHORIZATION, bearer(token)))

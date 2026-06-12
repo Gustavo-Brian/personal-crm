@@ -5,6 +5,7 @@ import com.personalcrm.auth.InvalidCurrentPasswordException;
 import com.personalcrm.appointment.AppointmentNotFoundException;
 import com.personalcrm.contact.AcademicFormationNotFoundException;
 import com.personalcrm.contact.ContactNotFoundException;
+import com.personalcrm.contact.ContactOccupationNotFoundException;
 import com.personalcrm.contact.ImportantDateNotFoundException;
 import com.personalcrm.group.GroupNotFoundException;
 import com.personalcrm.specialdate.InvalidSpecialDateYearException;
@@ -55,6 +56,12 @@ public class ApiExceptionHandler {
     @ExceptionHandler(AcademicFormationNotFoundException.class)
     @ResponseStatus(HttpStatus.NOT_FOUND)
     public ApiError handleAcademicFormationNotFound(AcademicFormationNotFoundException exception) {
+        return ApiError.of(exception.getMessage());
+    }
+
+    @ExceptionHandler(ContactOccupationNotFoundException.class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    public ApiError handleContactOccupationNotFound(ContactOccupationNotFoundException exception) {
         return ApiError.of(exception.getMessage());
     }
 

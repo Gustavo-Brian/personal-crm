@@ -20,6 +20,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 @Entity
 @Table(name = "contacts")
@@ -44,11 +45,41 @@ public class Contact {
 
     private LocalDate birthday;
 
+    @Column(length = 40)
+    private String gender;
+
+    @Column(length = 40)
+    private String sexuality;
+
+    @Column(length = 80)
+    private String relationship;
+
     @Embedded
     private ContactAddress address;
 
     @Column(length = 2000)
     private String notes;
+
+    @Column(length = 160)
+    private String instagram;
+
+    @Column(length = 160)
+    private String whatsapp;
+
+    @Column(length = 160)
+    private String twitter;
+
+    @Column(length = 160)
+    private String discord;
+
+    @Column(length = 160)
+    private String linkedin;
+
+    @Column(length = 160)
+    private String telegram;
+
+    @Column(length = 160)
+    private String tiktok;
 
     @ElementCollection
     @CollectionTable(name = "contact_phone_numbers", joinColumns = @JoinColumn(name = "contact_id"))
@@ -70,7 +101,7 @@ public class Contact {
     }
 
     public Contact(User owner, String name, String organization, String jobTitle, LocalDate birthday) {
-        this(owner, name, organization, jobTitle, birthday, null, null, List.of(), List.of());
+        this(owner, name, organization, jobTitle, birthday, null, null, null, null, List.of(), List.of());
     }
 
     public Contact(
@@ -84,12 +115,45 @@ public class Contact {
             List<ContactPhoneNumber> phoneNumbers,
             List<ContactEmailAddress> emailAddresses
     ) {
+        this(owner, name, organization, jobTitle, birthday, null, null, address, notes, phoneNumbers, emailAddresses);
+    }
+
+    public Contact(
+            User owner,
+            String name,
+            String organization,
+            String jobTitle,
+            LocalDate birthday,
+            String gender,
+            ContactAddress address,
+            String notes,
+            List<ContactPhoneNumber> phoneNumbers,
+            List<ContactEmailAddress> emailAddresses
+    ) {
+        this(owner, name, organization, jobTitle, birthday, gender, null, address, notes, phoneNumbers, emailAddresses);
+    }
+
+    public Contact(
+            User owner,
+            String name,
+            String organization,
+            String jobTitle,
+            LocalDate birthday,
+            String gender,
+            String sexuality,
+            ContactAddress address,
+            String notes,
+            List<ContactPhoneNumber> phoneNumbers,
+            List<ContactEmailAddress> emailAddresses
+    ) {
         this.owner = owner;
         this.name = name;
         this.organization = organization;
         this.jobTitle = jobTitle;
         this.birthday = birthday;
-        this.address = normalizeAddress(address);
+        this.gender = gender;
+        this.sexuality = sexuality;
+        this.address = address;
         this.notes = notes;
         replacePhoneNumbers(phoneNumbers);
         replaceEmailAddresses(emailAddresses);
@@ -131,6 +195,18 @@ public class Contact {
         return birthday;
     }
 
+    public String getGender() {
+        return gender;
+    }
+
+    public String getSexuality() {
+        return sexuality;
+    }
+
+    public String getRelationship() {
+        return relationship;
+    }
+
     public ContactAddress getAddress() {
         return address;
     }
@@ -139,12 +215,44 @@ public class Contact {
         return notes;
     }
 
+    public String getInstagram() {
+        return instagram;
+    }
+
+    public String getWhatsapp() {
+        return whatsapp;
+    }
+
+    public String getTwitter() {
+        return twitter;
+    }
+
+    public String getDiscord() {
+        return discord;
+    }
+
+    public String getLinkedin() {
+        return linkedin;
+    }
+
+    public String getTelegram() {
+        return telegram;
+    }
+
+    public String getTiktok() {
+        return tiktok;
+    }
+
     public List<ContactPhoneNumber> getPhoneNumbers() {
-        return List.copyOf(phoneNumbers);
+        return phoneNumbers == null
+                ? List.of()
+                : phoneNumbers.stream().filter(Objects::nonNull).toList();
     }
 
     public List<ContactEmailAddress> getEmailAddresses() {
-        return List.copyOf(emailAddresses);
+        return emailAddresses == null
+                ? List.of()
+                : emailAddresses.stream().filter(Objects::nonNull).toList();
     }
 
     public LocalDateTime getCreatedAt() {
@@ -167,22 +275,61 @@ public class Contact {
     }
 
     public void updateDetails(
+            String name,
+            String organization,
+            String jobTitle,
+            LocalDate birthday,
+            String gender,
             ContactAddress address,
             String notes,
             List<ContactPhoneNumber> phoneNumbers,
             List<ContactEmailAddress> emailAddresses
     ) {
-        this.address = normalizeAddress(address);
+        updateDetails(name, organization, jobTitle, birthday, gender, null, address, notes, phoneNumbers, emailAddresses);
+    }
+
+    public void updateDetails(
+            String name,
+            String organization,
+            String jobTitle,
+            LocalDate birthday,
+            String gender,
+            String sexuality,
+            ContactAddress address,
+            String notes,
+            List<ContactPhoneNumber> phoneNumbers,
+            List<ContactEmailAddress> emailAddresses
+    ) {
+        this.name = name;
+        this.organization = organization;
+        this.jobTitle = jobTitle;
+        this.birthday = birthday;
+        this.gender = gender;
+        this.sexuality = sexuality;
+        this.address = address;
         this.notes = notes;
         replacePhoneNumbers(phoneNumbers);
         replaceEmailAddresses(emailAddresses);
     }
 
-    private ContactAddress normalizeAddress(ContactAddress address) {
-        if (address == null || address.isEmpty()) {
-            return null;
-        }
-        return address;
+    public void updateContactContext(
+            String relationship,
+            String instagram,
+            String whatsapp,
+            String twitter,
+            String discord,
+            String linkedin,
+            String telegram,
+            String tiktok
+    ) {
+        this.relationship = relationship;
+        this.instagram = instagram;
+        this.whatsapp = whatsapp;
+        this.twitter = twitter;
+        this.discord = discord;
+        this.linkedin = linkedin;
+        this.telegram = telegram;
+        this.tiktok = tiktok;
     }
 
     private void replacePhoneNumbers(List<ContactPhoneNumber> phoneNumbers) {
