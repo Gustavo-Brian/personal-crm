@@ -1,6 +1,6 @@
 # Personal CRM
 
-Personal CRM is a full-stack web application for managing personal and professional relationships. The backend provides authenticated user accounts, JWT-based authorization, user-scoped contact records, contact details, appointments, special date associations, database migrations, validation, and automated tests. The frontend workspace provides the React and TypeScript foundation for the CRM client.
+Personal CRM is a full-stack web application for managing personal and professional relationships. The backend provides authenticated user accounts, JWT-based authorization, user-scoped contact records, contact details, appointments, special date associations, database migrations, validation, and automated tests. The frontend workspace provides the React and TypeScript client for authenticated CRM workflows.
 
 The repository is structured as a full-stack product. The stack below lists technologies already present in the codebase.
 
@@ -17,7 +17,7 @@ The repository is structured as a full-stack product. The stack below lists tech
 - Appointments with optional contact links and upcoming appointment queries
 - Calculated special dates with contact-specific associations
 - Dashboard summary with owner-scoped totals and upcoming relationship events
-- React frontend scaffold with Vite, TypeScript, and Tailwind CSS
+- React frontend with Vite, TypeScript, and Tailwind CSS
 - Frontend routing, responsive application layout, navigation, and shared page components
 - Centralized frontend API client, environment configuration, token storage, and authentication state
 - Frontend login page, protected client routes, and authenticated redirect handling
@@ -62,7 +62,7 @@ The application is organized as a full-stack product with a Spring Boot backend 
 - Flyway migrations keep schema changes explicit and repeatable.
 - Security configuration protects private routes with JWT bearer tokens.
 - Dashboard queries aggregate owner-scoped CRM records into a compact summary for client applications.
-- Frontend routing defines dashboard, contacts, groups, appointments, dates, and not-found views inside a shared responsive layout.
+- Frontend routing defines authenticated dashboard and account views inside a shared responsive layout.
 - The frontend API layer reads its base URL from Vite environment variables and attaches stored bearer tokens to outgoing API requests.
 - Protected frontend routes redirect unauthenticated users to the login page and preserve the intended destination after successful authentication.
 - Shared exception handling returns consistent JSON errors across the API.

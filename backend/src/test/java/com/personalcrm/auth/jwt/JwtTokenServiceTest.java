@@ -61,8 +61,10 @@ class JwtTokenServiceTest {
                 "encoded-password"
         ));
         String token = jwtTokenService.generateToken(user);
-        String tamperedToken = token.substring(0, token.length() - 1)
-                + (token.endsWith("a") ? "b" : "a");
+        String[] tokenParts = token.split("\\.");
+        String signature = tokenParts[2];
+        String tamperedSignature = (signature.startsWith("a") ? "b" : "a") + signature.substring(1);
+        String tamperedToken = tokenParts[0] + "." + tokenParts[1] + "." + tamperedSignature;
 
         assertThat(jwtTokenService.isValid(tamperedToken)).isFalse();
         assertThatThrownBy(() -> jwtTokenService.getUserId(tamperedToken))
