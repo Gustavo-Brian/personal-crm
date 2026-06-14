@@ -25,6 +25,7 @@ The repository is structured as a full-stack product. The stack below lists tech
 - Frontend login page, protected client routes, and authenticated redirect handling
 - Frontend contact list, detail, creation, and editing workflows
 - Contact profile views with communication data, social profiles, occupations, academic formations, groups, and relationship dates
+- Frontend group management with list, search, sorting, creation, editing, deletion, and grouped contact preview
 - User-owned contact groups for organizing relationship segments
 - Contact group memberships for assigning owned contacts to owned groups
 - Email normalization and duplicate email protection
@@ -66,9 +67,10 @@ The application is organized as a full-stack product with a Spring Boot backend 
 - Flyway migrations keep schema changes explicit and repeatable.
 - Security configuration protects private routes with JWT bearer tokens.
 - Dashboard queries aggregate owner-scoped CRM records into a compact summary for client applications.
-- Frontend routing defines authenticated dashboard, contact, and account views inside a shared responsive layout.
+- Frontend routing defines authenticated dashboard, contact, group, and account views inside a shared responsive layout.
 - The frontend API layer reads its base URL from Vite environment variables and attaches stored bearer tokens to outgoing API requests.
 - The contacts interface composes owned contact records with related groups, occupations, academic formations, important dates, and special-date associations.
+- The groups interface manages owner-scoped group records and reads contact memberships to show group size and grouped contacts.
 - Protected frontend routes redirect unauthenticated users to the login page and preserve the intended destination after successful authentication.
 - Shared exception handling returns consistent JSON errors across the API.
 

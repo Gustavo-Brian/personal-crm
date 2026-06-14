@@ -14,34 +14,26 @@ type BackendContact = {
   id: number
 }
 
-interface GroupPayload {
+export interface GroupPayload {
   name: string
   color: string
-  icon?: string
   description?: string
-  relevanceLevel?: number
-  isTemporary?: boolean
-  expiresAt?: string
 }
 
-function mapBackendGroup(group: BackendGroup, contactCount = 0): Group {
+export function mapBackendGroup(group: BackendGroup, contactCount = 0): Group {
   return {
     id: group.id,
     name: group.name,
     color: group.colorHex ?? '#3B82F6',
-    icon: undefined,
     contactCount,
     createdAt: group.createdAt,
     description: group.description ?? undefined,
-    relevanceLevel: 3,
-    isTemporary: false,
-    expiresAt: undefined,
   }
 }
 
-function toBackendGroupPayload(data: GroupPayload) {
+export function toBackendGroupPayload(data: GroupPayload) {
   return {
-    name: data.name,
+    name: data.name.trim(),
     description: data.description?.trim() || null,
     colorHex: data.color || '#3B82F6',
   }
@@ -74,10 +66,10 @@ export const groupsApi = {
 
   delete: (id: number) => apiClient.delete(`/groups/${id}`),
 
-  save: (name: string, color: string, id?: number, description?: string, relevanceLevel?: number, isTemporary?: boolean, expiresAt?: string) =>
+  save: (name: string, color: string, id?: number, description?: string) =>
     id
-      ? groupsApi.update(id, { name, color, description, relevanceLevel, isTemporary, expiresAt })
-      : groupsApi.create({ name, color, description, relevanceLevel, isTemporary, expiresAt }),
+      ? groupsApi.update(id, { name, color, description })
+      : groupsApi.create({ name, color, description }),
 
   addContact: (groupId: number, contactId: number) =>
     apiClient.post(`/groups/${groupId}/contacts/${contactId}`),
