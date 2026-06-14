@@ -16,6 +16,7 @@ type BackendDashboard = {
     title: string
     eventDate: string
     eventDateTime?: string | null
+    importantDateType?: string | null
     contactId?: number | null
     contactName?: string | null
   }>
@@ -288,7 +289,11 @@ export const dashboardApi = {
         contactName: event.contactName ?? '',
         date: event.eventDate,
         nextDate: event.eventDate,
-        type: event.type === 'SPECIAL_DATE' ? 'SPECIAL_DATE' : 'ANIVERSARIO',
+        type: event.type === 'SPECIAL_DATE'
+          ? 'SPECIAL_DATE'
+          : event.importantDateType === 'BIRTHDAY'
+            ? 'ANIVERSARIO'
+            : 'IMPORTANT_DATE',
         description: event.title,
         recurring: true,
         createdAt: event.eventDate,

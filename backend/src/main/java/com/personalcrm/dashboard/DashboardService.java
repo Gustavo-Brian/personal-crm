@@ -118,6 +118,7 @@ public class DashboardService {
                 appointment.getTitle(),
                 appointment.getStartsAt().toLocalDate(),
                 appointment.getStartsAt(),
+                null,
                 contact == null ? null : contact.getId(),
                 contact == null ? null : contact.getName()
         );
@@ -131,6 +132,7 @@ public class DashboardService {
                 importantDate.getTitle(),
                 importantDate.getDate(),
                 null,
+                importantDate.getType().name(),
                 contact.getId(),
                 contact.getName()
         );
@@ -152,6 +154,7 @@ public class DashboardService {
                 association.getId(),
                 specialDate.title(),
                 specialDate.date(),
+                null,
                 null,
                 contact.getId(),
                 contact.getName()

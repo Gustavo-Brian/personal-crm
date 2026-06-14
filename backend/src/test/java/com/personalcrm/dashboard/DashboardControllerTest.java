@@ -119,6 +119,7 @@ class DashboardControllerTest {
                 .andExpect(jsonPath("$.upcomingEvents[1].eventDateTime").value("2030-01-10T09:00:00"))
                 .andExpect(jsonPath("$.upcomingEvents[1].contactId").value(ownerContactId))
                 .andExpect(jsonPath("$.upcomingEvents[2].type").value("IMPORTANT_DATE"))
+                .andExpect(jsonPath("$.upcomingEvents[2].importantDateType").value("OTHER"))
                 .andExpect(jsonPath("$.upcomingEvents[2].title").value("Roadmap review"))
                 .andExpect(jsonPath("$.upcomingEvents[2].eventDate").value("2030-01-11"))
                 .andExpect(jsonPath("$.upcomingEvents[2].eventDateTime").doesNotExist());

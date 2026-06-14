@@ -403,7 +403,7 @@ function mapImportantDate(date: BackendImportantDate): ImportantDate {
     date: date.date,
     nextDate: date.date,
     type: IMPORTANT_DATE_TYPE_BY_BACKEND[date.type],
-    description: date.description ?? date.title,
+    description: date.description ?? (date.type === 'BIRTHDAY' ? undefined : date.title),
     recurring: date.type === 'BIRTHDAY' || date.type === 'ANNIVERSARY',
     createdAt: date.createdAt,
   }

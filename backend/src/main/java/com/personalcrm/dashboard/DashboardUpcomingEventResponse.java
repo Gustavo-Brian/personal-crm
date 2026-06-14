@@ -9,6 +9,7 @@ public record DashboardUpcomingEventResponse(
         String title,
         LocalDate eventDate,
         LocalDateTime eventDateTime,
+        String importantDateType,
         Long contactId,
         String contactName
 ) {

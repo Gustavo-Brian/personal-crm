@@ -298,7 +298,7 @@ export default function GroupsPage() {
     await load()
   }
 
-  const totalContacts = groups.reduce((sum, group) => sum + group.contactCount, 0)
+  const totalLinks = groups.reduce((sum, group) => sum + group.contactCount, 0)
 
   return (
     <div className="space-y-4 animate-fade-in">
@@ -306,7 +306,7 @@ export default function GroupsPage() {
         <div className="min-w-0">
           <h1 className="text-xl font-bold text-gray-900 dark:text-gray-100">Agrupamentos</h1>
           <p className="text-xs text-gray-400 mt-0.5">
-            {groups.length} agrupamento{groups.length !== 1 ? 's' : ''} · {totalContacts} contato{totalContacts !== 1 ? 's' : ''}
+            {groups.length} agrupamento{groups.length !== 1 ? 's' : ''} · {totalLinks} vínculo{totalLinks !== 1 ? 's' : ''} totais
           </p>
         </div>
         <div className="flex items-center gap-2 shrink-0">

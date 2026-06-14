@@ -39,7 +39,19 @@ export default function ContactsPage() {
       contactsApi.list(0, 9999).then(r => r.content),
       groupsApi.list(),
     ])
-    setAllContacts(contacts)
+    const memberships = new Map<number, Contact['groups']>()
+    await Promise.all(grps.map(async group => {
+      const response = await contactsApi.list(0, 9999, undefined, group.id)
+      response.content.forEach(contact => {
+        const existing = memberships.get(contact.id) ?? []
+        const groupSummary = contact.groups[0] ?? { id: group.id, name: group.name, color: group.color }
+        memberships.set(contact.id, [...existing, groupSummary])
+      })
+    }))
+    setAllContacts(contacts.map(contact => ({
+      ...contact,
+      groups: memberships.get(contact.id) ?? [],
+    })))
     setGroups(grps)
     setLoading(false)
   }
