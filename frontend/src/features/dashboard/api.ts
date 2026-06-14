@@ -62,10 +62,8 @@ function mapAppointment(event: BackendDashboard['upcomingEvents'][number]): Appo
   return {
     id: event.sourceId,
     title: event.title,
-    startDate: event.eventDateTime?.slice(0, 10) ?? event.eventDate,
-    endDate: undefined,
-    recurrence: 'NONE',
-    completed: false,
+    startsAt: event.eventDateTime ?? `${event.eventDate}T00:00:00`,
+    endsAt: undefined,
     contactId: event.contactId ?? undefined,
     contactName: event.contactName ?? undefined,
     createdAt: event.eventDateTime ?? event.eventDate,

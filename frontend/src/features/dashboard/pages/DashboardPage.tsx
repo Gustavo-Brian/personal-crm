@@ -224,9 +224,6 @@ export default function DashboardPage() {
   const genderEntries  = labeledDistribution(Object.entries(stats?.genderDistribution ?? {}), total, GENDER_LABEL)
   const sexualityEntries = labeledDistribution(Object.entries(stats?.sexualityDistribution ?? {}), total, SEXUALITY_LABEL)
   const stateEntries = labeledDistribution(Object.entries(stats?.stateDistribution ?? {}), total, {})
-  const upcomingAppts  = data.upcomingAppointments ?? []
-  const pendingAppts   = upcomingAppts.filter(a => a.completed === false)
-
   return (
     <div className="space-y-4 animate-fade-in">
 
@@ -303,12 +300,11 @@ export default function DashboardPage() {
         {(() => {
           const allAppts   = data.upcomingAppointments ?? []
           const today      = startOfDay(new Date())
-          const pending    = allAppts.filter(a => !a.completed)
-          const overdueCount = pending.filter(a => {
-            const d = safeDate(a.startDate)
+          const overdueCount = allAppts.filter(a => {
+            const d = safeDate(a.startsAt)
             return d && startOfDay(d) < today
           }).length
-          const doneCount  = allAppts.filter(a =>  a.completed).length
+          const upcomingCount = allAppts.length - overdueCount
           const total     = data.totalAppointments ?? 0
           const from30 = new Date(today); from30.setDate(today.getDate() - 30)
           const to30   = new Date(today); to30.setDate(today.getDate() + 30)
@@ -335,13 +331,8 @@ export default function DashboardPage() {
                   <p className="text-[9px] text-gray-400 mb-1.5">{rangeLabel}</p>
                   <div className="flex items-end gap-2">
                     <div>
-                      <p className="text-2xl font-bold text-amber-500 leading-none">{pending.length}</p>
-                      <p className="text-[9px] text-gray-400 mt-0.5">pendentes</p>
-                    </div>
-                    <div className="w-px h-6 bg-light-border dark:bg-dark-border mb-3" />
-                    <div>
-                      <p className="text-2xl font-bold text-green-500 leading-none">{doneCount}</p>
-                      <p className="text-[9px] text-gray-400 mt-0.5">concluídos</p>
+                      <p className="text-2xl font-bold text-amber-500 leading-none">{upcomingCount}</p>
+                      <p className="text-[9px] text-gray-400 mt-0.5">futuros</p>
                     </div>
                     {overdueCount > 0 && (
                       <>

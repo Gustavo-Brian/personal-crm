@@ -1,14 +1,21 @@
 export interface Appointment {
-  id: number; title: string; description?: string;
-  startDate: string; endDate?: string;
-  recurrence: string; completed: boolean;
-  contactId?: number; contactName?: string;
-  createdAt: string; updatedAt: string
+  id: number
+  title: string
+  startsAt: string
+  endsAt?: string
+  location?: string
+  description?: string
+  contactId?: number
+  contactName?: string
+  createdAt: string
+  updatedAt: string
 }
 
-export interface Contact {
-  id: number
-  firstName: string
-  lastName?: string
-  fullName: string
+export interface AppointmentRequest {
+  title: string
+  startsAt: string
+  endsAt?: string
+  location?: string
+  description?: string
+  contactId?: number
 }
