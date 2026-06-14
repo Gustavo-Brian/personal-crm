@@ -19,6 +19,8 @@ import com.personalcrm.group.ContactGroupRepository;
 import com.personalcrm.specialdate.ContactSpecialDateAssociationRepository;
 import com.personalcrm.user.User;
 import com.personalcrm.user.UserRepository;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -140,7 +142,30 @@ class DashboardControllerTest {
                 .andExpect(jsonPath("$.upcomingEvents[0].title").value("First future event"));
     }
 
+    @Test
+    void returnsBirthdaysByNextAnnualOccurrence() throws Exception {
+        String token = createTokenFor("Birthday Owner", "dashboard-birthday@example.com");
+        LocalDate nextBirthday = LocalDate.now(ZoneOffset.UTC).plusDays(5);
+        String birthDate = LocalDate.of(2000, nextBirthday.getMonth(), nextBirthday.getDayOfMonth()).toString();
+
+        Long contactId = createContact(token, "Birthday Contact", birthDate);
+
+        mockMvc.perform(get("/dashboard/summary")
+                        .param("limit", "10")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(token)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.upcomingEvents", hasSize(1)))
+                .andExpect(jsonPath("$.upcomingEvents[0].type").value("IMPORTANT_DATE"))
+                .andExpect(jsonPath("$.upcomingEvents[0].importantDateType").value("BIRTHDAY"))
+                .andExpect(jsonPath("$.upcomingEvents[0].eventDate").value(nextBirthday.toString()))
+                .andExpect(jsonPath("$.upcomingEvents[0].contactId").value(contactId));
+    }
+
     private Long createContact(String token, String name) throws Exception {
+        return createContact(token, name, null);
+    }
+
+    private Long createContact(String token, String name, String birthday) throws Exception {
         MvcResult result = mockMvc.perform(post("/contacts")
                         .header(HttpHeaders.AUTHORIZATION, bearer(token))
                         .contentType(MediaType.APPLICATION_JSON)
@@ -149,9 +174,9 @@ class DashboardControllerTest {
                                   "name": "%s",
                                   "organization": "Dashboard Network",
                                   "jobTitle": "Advisor",
-                                  "birthday": null
+                                  "birthday": %s
                                 }
-                                """.formatted(name)))
+                                """.formatted(name, birthday == null ? "null" : "\"%s\"".formatted(birthday))))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id", notNullValue()))
                 .andReturn();

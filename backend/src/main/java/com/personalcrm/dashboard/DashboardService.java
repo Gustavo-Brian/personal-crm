@@ -6,6 +6,7 @@ import com.personalcrm.contact.Contact;
 import com.personalcrm.contact.ContactRepository;
 import com.personalcrm.contact.ImportantDate;
 import com.personalcrm.contact.ImportantDateRepository;
+import com.personalcrm.contact.ImportantDateType;
 import com.personalcrm.group.ContactGroupRepository;
 import com.personalcrm.specialdate.ContactSpecialDateAssociation;
 import com.personalcrm.specialdate.ContactSpecialDateAssociationRepository;
@@ -99,9 +100,10 @@ public class DashboardService {
 
     private Stream<DashboardUpcomingEventResponse> upcomingImportantDates(Long ownerId, LocalDate today) {
         return importantDateRepository
-                .findByContactOwnerIdAndDateGreaterThanEqualOrderByDateAscTitleAsc(ownerId, today)
+                .findByContactOwnerIdOrderByDateAscTitleAsc(ownerId)
                 .stream()
-                .map(this::toImportantDateEvent);
+                .map(importantDate -> toImportantDateEvent(importantDate, today))
+                .filter(event -> !event.eventDate().isBefore(today));
     }
 
     private Stream<DashboardUpcomingEventResponse> upcomingSpecialDates(Long ownerId, LocalDate today) {
@@ -124,13 +126,14 @@ public class DashboardService {
         );
     }
 
-    private DashboardUpcomingEventResponse toImportantDateEvent(ImportantDate importantDate) {
+    private DashboardUpcomingEventResponse toImportantDateEvent(ImportantDate importantDate, LocalDate today) {
         Contact contact = importantDate.getContact();
+        LocalDate eventDate = eventDateForDashboard(importantDate, today);
         return new DashboardUpcomingEventResponse(
                 DashboardEventType.IMPORTANT_DATE,
                 importantDate.getId(),
                 importantDate.getTitle(),
-                importantDate.getDate(),
+                eventDate,
                 null,
                 importantDate.getType().name(),
                 contact.getId(),
@@ -166,6 +169,27 @@ public class DashboardService {
             return event.eventDateTime();
         }
         return event.eventDate().atStartOfDay();
+    }
+
+    private LocalDate eventDateForDashboard(ImportantDate importantDate, LocalDate today) {
+        if (!isRecurringImportantDate(importantDate.getType())) {
+            return importantDate.getDate();
+        }
+
+        LocalDate next = sameMonthDayInYear(importantDate.getDate(), today.getYear());
+        if (next.isBefore(today)) {
+            next = sameMonthDayInYear(importantDate.getDate(), today.getYear() + 1);
+        }
+        return next;
+    }
+
+    private boolean isRecurringImportantDate(ImportantDateType type) {
+        return type == ImportantDateType.BIRTHDAY || type == ImportantDateType.ANNIVERSARY;
+    }
+
+    private LocalDate sameMonthDayInYear(LocalDate date, int year) {
+        int day = Math.min(date.getDayOfMonth(), date.getMonth().length(Year.isLeap(year)));
+        return LocalDate.of(year, date.getMonth(), day);
     }
 
     private int resolveLimit(Integer limit) {

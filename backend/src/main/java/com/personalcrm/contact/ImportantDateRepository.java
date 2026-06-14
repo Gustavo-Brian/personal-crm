@@ -11,6 +11,8 @@ public interface ImportantDateRepository extends JpaRepository<ImportantDate, Lo
 
     long countByContactOwnerId(Long ownerId);
 
+    List<ImportantDate> findByContactOwnerIdOrderByDateAscTitleAsc(Long ownerId);
+
     List<ImportantDate> findByContactOwnerIdAndDateGreaterThanEqualOrderByDateAscTitleAsc(
             Long ownerId,
             LocalDate date

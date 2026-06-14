@@ -195,6 +195,7 @@ export default function DashboardPage() {
       const days = dt ? Math.max(0, differenceInDays(startOfDay(dt), todayStart)) : 999
       return { ...d, days }
     })
+    .filter(d => d.days <= 30)
     .sort((a, b) => a.days - b.days)
 
   const todayBdays = upcomingBirthdays.filter(d => d.days === 0)
@@ -355,7 +356,6 @@ export default function DashboardPage() {
 
       <div className="grid gap-4 xl:grid-cols-2">
       {/* ── ANIVERSÁRIOS ──────────── */}
-      {(todayBdays.length > 0 || nextBdays.length > 0) && (
           <div className="card overflow-hidden order-2">
             <div className="flex items-center justify-between px-4 py-3 border-b border-light-border dark:border-dark-border">
               <div className="flex items-center gap-2">
@@ -369,6 +369,18 @@ export default function DashboardPage() {
               </div>
               <span className="text-xs text-gray-400 bg-light-hover dark:bg-dark-hover px-2 py-0.5 rounded-full">Próximos 30 dias</span>
             </div>
+
+            {todayBdays.length === 0 && nextBdays.length === 0 && (
+              <div className="px-4 py-8 text-center">
+                <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-purple-500/10">
+                  <Cake size={18} className="text-purple-500" />
+                </div>
+                <p className="text-sm font-semibold text-gray-800 dark:text-gray-200">Nenhum aniversário nos próximos 30 dias</p>
+                <p className="mt-1 text-xs text-gray-400">
+                  Quando um contato tiver aniversário próximo, ele aparece aqui.
+                </p>
+              </div>
+            )}
 
             {todayBdays.length > 0 && (
               <div className="px-4 py-3 bg-green-500/5 border-b border-green-500/15">
@@ -432,7 +444,6 @@ export default function DashboardPage() {
               </div>
             )}
           </div>
-        )}
 
 
             {/* ── OUTROS EVENTOS PRÓXIMOS ─ */}

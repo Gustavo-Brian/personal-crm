@@ -1,5 +1,6 @@
 import apiClient from '../../core/api/client'
 import type { Appointment } from '../appointments/types'
+import type { ImportantDate } from '../contacts/types'
 import type { DashboardData } from './types'
 
 type BackendDashboard = {
@@ -119,6 +120,32 @@ function calculateAge(birthday: string) {
   return age
 }
 
+function toDateKey(date: Date) {
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${date.getFullYear()}-${month}-${day}`
+}
+
+function nextAnnualDate(value?: string | null) {
+  const raw = value?.trim()
+  if (!raw) return null
+  const [year, month, day] = raw.split('T')[0].split('-').map(Number)
+  if (!year || !month || !day) return null
+
+  const today = new Date()
+  const dateInYear = (targetYear: number) => {
+    const lastDay = new Date(targetYear, month, 0).getDate()
+    return new Date(targetYear, month - 1, Math.min(day, lastDay))
+  }
+  const currentYearDate = dateInYear(today.getFullYear())
+  if (Number.isNaN(currentYearDate.getTime())) return null
+
+  if (currentYearDate < new Date(today.getFullYear(), today.getMonth(), today.getDate())) {
+    return toDateKey(dateInYear(today.getFullYear() + 1))
+  }
+  return toDateKey(currentYearDate)
+}
+
 function ageRange(age: number) {
   if (age < 18) return 'Menor de 18'
   if (age < 25) return '18-24'
@@ -231,6 +258,41 @@ function calculateStats(
   }
 }
 
+function mapContactBirthdays(contacts: BackendContact[]): ImportantDate[] {
+  return contacts
+    .map((contact) => {
+      const nextDate = nextAnnualDate(contact.birthday)
+      if (!nextDate) return null
+
+      const birthday: ImportantDate = {
+        id: -contact.id,
+        contactId: contact.id,
+        contactName: contact.name ?? '',
+        date: contact.birthday!,
+        nextDate,
+        type: 'ANIVERSARIO',
+        description: 'Aniversario',
+        recurring: true,
+        createdAt: nextDate,
+      }
+      return birthday
+    })
+    .filter((date): date is ImportantDate => date !== null)
+}
+
+function mergeDatesWithContactBirthdays(dates: ImportantDate[], birthdays: ImportantDate[]) {
+  const backendBirthdayContactIds = new Set(
+    dates
+      .filter((date) => date.type === 'ANIVERSARIO')
+      .map((date) => date.contactId),
+  )
+
+  return [
+    ...dates,
+    ...birthdays.filter((birthday) => !backendBirthdayContactIds.has(birthday.contactId)),
+  ].sort((a, b) => (a.nextDate ?? a.date).localeCompare(b.nextDate ?? b.date))
+}
+
 async function getContactInsights() {
   const contacts = await apiClient
     .get<BackendContact[]>('/contacts')
@@ -268,6 +330,7 @@ async function getContactInsights() {
 
   return {
     groupDistribution,
+    birthdays: mapContactBirthdays(contacts),
     stats: calculateStats(contacts, contactIdsInGroups, groupDistribution, groupMembershipCounts),
   }
 }
@@ -281,7 +344,7 @@ export const dashboardApi = {
       getContactInsights(),
     ])
 
-    const dates = dashboard.upcomingEvents
+    const backendDates = dashboard.upcomingEvents
       .filter((event) => event.type !== 'APPOINTMENT')
       .map((event) => ({
         id: event.sourceId,
@@ -298,6 +361,7 @@ export const dashboardApi = {
         recurring: true,
         createdAt: event.eventDate,
       }))
+    const dates = mergeDatesWithContactBirthdays(backendDates, insights.birthdays)
 
     return {
       totalContacts: dashboard.totals.contacts,
