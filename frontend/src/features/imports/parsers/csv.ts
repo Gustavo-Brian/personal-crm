@@ -1,0 +1,55 @@
+import type { ExtractedContact, ImportSource } from '../types'
+import {
+  clean,
+  createContact,
+  dedupeContacts,
+  normalizeEmail,
+  normalizeHeader,
+  normalizePhone,
+  parseCsvRows,
+} from './shared'
+
+const FIRST_NAME_HEADERS = ['first name', 'firstname', 'primeiro nome', 'nome']
+const LAST_NAME_HEADERS = ['last name', 'lastname', 'sobrenome']
+const FULL_NAME_HEADERS = ['name', 'full name', 'nome completo']
+const PHONE_HEADERS = ['phone', 'phone number', 'mobile phone', 'telefone', 'celular']
+const EMAIL_HEADERS = ['email', 'email address', 'e-mail']
+const COMPANY_HEADERS = ['company', 'organization', 'empresa', 'organizacao']
+const PROFESSION_HEADERS = ['job title', 'position', 'cargo', 'profissao']
+const INSTAGRAM_HEADERS = ['instagram', 'instagram username']
+const LINKEDIN_HEADERS = ['linkedin', 'linkedin url', 'url']
+
+function value(row: Record<string, string>, headers: string[]) {
+  return headers.map((header) => row[header]).find((item) => clean(item))
+}
+
+export function parseCSV(text: string, source: ImportSource = 'csv'): ExtractedContact[] {
+  const rows = parseCsvRows(text)
+  if (rows.length < 2) return []
+
+  const headers = rows[0].map(normalizeHeader)
+  const contacts = rows.slice(1).map((row) => {
+    const record = Object.fromEntries(headers.map((header, index) => [header, row[index] ?? '']))
+    const firstName = value(record, FIRST_NAME_HEADERS)
+    const lastName = value(record, LAST_NAME_HEADERS)
+    const fullName = value(record, FULL_NAME_HEADERS)
+    const phone = normalizePhone(value(record, PHONE_HEADERS))
+    const email = normalizeEmail(value(record, EMAIL_HEADERS))
+
+    return createContact({
+      source,
+      firstName,
+      lastName,
+      fullName,
+      phones: phone ? [{ phone, type: 'PERSONAL' }] : [],
+      emails: email ? [{ email, type: 'PERSONAL' }] : [],
+      company: value(record, COMPANY_HEADERS),
+      profession: value(record, PROFESSION_HEADERS),
+      instagram: value(record, INSTAGRAM_HEADERS),
+      linkedin: value(record, LINKEDIN_HEADERS),
+      confidence: phone || email ? 'high' : 'medium',
+    })
+  })
+
+  return dedupeContacts(contacts)
+}
