@@ -58,6 +58,7 @@ The repository is structured as a full-stack product. The stack below lists tech
 | Frontend build tool | Vite |
 | Frontend styling | Tailwind CSS |
 | Frontend icons | Lucide React |
+| Frontend tests | Vitest |
 
 ## Architecture
 
@@ -988,9 +989,16 @@ Frontend environment variables:
 
 The backend test suite covers authentication, credential updates, JWT token handling, protected route authorization, contact persistence, contact API behavior, birthday synchronization, academic formation behavior, occupation behavior, important date behavior, appointment behavior, special date behavior, dashboard summaries, group behavior, group membership behavior, ownership isolation, request validation, repository persistence, password hashing, duplicate email protection, and Flyway migration startup with H2.
 
+The frontend test suite covers API adapter mapping, special date calculations, group payload normalization, appointment payload normalization, and contact import parsing for supported export formats.
+
 ```bash
 cd backend
 mvn test
+```
+
+```bash
+cd frontend
+npm test
 ```
 
 ## License
