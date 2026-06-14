@@ -27,6 +27,7 @@ The repository is structured as a full-stack product. The stack below lists tech
 - Contact profile views with communication data, social profiles, occupations, academic formations, groups, and relationship dates
 - Frontend group management with list, search, sorting, creation, editing, deletion, and grouped contact preview
 - Frontend appointment management with list, search, period filters, creation, editing, deletion, and contact linking
+- Frontend special date management with period filters, search, contact associations, and association removal
 - User-owned contact groups for organizing relationship segments
 - Contact group memberships for assigning owned contacts to owned groups
 - Email normalization and duplicate email protection
@@ -73,6 +74,7 @@ The application is organized as a full-stack product with a Spring Boot backend 
 - The contacts interface composes owned contact records with related groups, occupations, academic formations, important dates, and special-date associations.
 - The groups interface manages owner-scoped group records and reads contact memberships to show group size and grouped contacts.
 - The appointments interface manages owner-scoped scheduled interactions and can link each appointment to an owned contact.
+- The special dates interface combines calculated calendar dates with contact-specific associations so the user can plan relationship reminders from the frontend.
 - Protected frontend routes redirect unauthenticated users to the login page and preserve the intended destination after successful authentication.
 - Shared exception handling returns consistent JSON errors across the API.
 

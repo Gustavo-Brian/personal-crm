@@ -1,18 +1,21 @@
 import apiClient from '../../core/api/client'
-import type { Contact } from '../contacts/types'
-import type { SpecialDate } from './types'
+import { SPECIAL_DATE_CATALOG, type SpecialDate, type SpecialDateCode, type SpecialDateContact } from './types'
+
+type BackendDate = string | number[]
 
 type BackendSpecialDate = {
   code: string
   title: string
-  date: string
+  date: BackendDate
   category: string
 }
 
 type BackendContact = {
   id: number
   name: string
-  birthday?: string | null
+  gender?: string | null
+  phoneNumbers?: Array<{ number: string }>
+  emailAddresses?: Array<{ email: string }>
 }
 
 type BackendContactSpecialDate = {
@@ -20,76 +23,25 @@ type BackendContactSpecialDate = {
   contactId: number
   code: string
   title: string
-  date: string
+  date: BackendDate
   category: string
 }
 
-const UI_META_BY_CODE: Record<string, { key: string; emoji: string; name: string; description: string }> = {
-  ANO_NOVO: {
-    key: 'ano_novo',
-    emoji: '🎆',
-    name: 'Ano Novo',
-    description: 'Primeiro dia do ano.',
-  },
-  CARNAVAL: {
-    key: 'carnaval',
-    emoji: '🎉',
-    name: 'Carnaval',
-    description: 'Data sazonal para mensagens e reencontros.',
-  },
-  SEXTA_FEIRA_SANTA: {
-    key: 'sexta_santa',
-    emoji: '✝️',
-    name: 'Sexta-feira Santa',
-    description: 'Data religiosa calculada anualmente.',
-  },
-  PASCOA: {
-    key: 'pascoa',
-    emoji: '🐣',
-    name: 'Páscoa',
-    description: 'Data religiosa e familiar.',
-  },
-  DIA_DAS_MAES: {
-    key: 'dia_maes',
-    emoji: '💐',
-    name: 'Dia das Mães',
-    description: 'Data de relacionamento familiar.',
-  },
-  DIA_DOS_NAMORADOS: {
-    key: 'dia_namorados',
-    emoji: '💕',
-    name: 'Dia dos Namorados',
-    description: 'Data de relacionamento afetivo.',
-  },
-  DIA_DA_AMIZADE: {
-    key: 'dia_amigos',
-    emoji: '🤝',
-    name: 'Dia dos Amigos',
-    description: 'Data para reativar vínculos de amizade.',
-  },
-  DIA_DOS_PAIS: {
-    key: 'dia_pais',
-    emoji: '👔',
-    name: 'Dia dos Pais',
-    description: 'Data de relacionamento familiar.',
-  },
-  NATAL: {
-    key: 'natal',
-    emoji: '🎄',
-    name: 'Natal',
-    description: 'Data de celebração e mensagens pessoais.',
-  },
+const META_BY_CODE = Object.fromEntries(
+  SPECIAL_DATE_CATALOG.map((date) => [date.code, date]),
+)
+
+function pad(value: number) {
+  return String(value).padStart(2, '0')
 }
 
-UI_META_BY_CODE.NEW_YEAR = UI_META_BY_CODE.ANO_NOVO
-UI_META_BY_CODE.CARNIVAL = UI_META_BY_CODE.CARNAVAL
-UI_META_BY_CODE.GOOD_FRIDAY = UI_META_BY_CODE.SEXTA_FEIRA_SANTA
-UI_META_BY_CODE.EASTER = UI_META_BY_CODE.PASCOA
-UI_META_BY_CODE.MOTHERS_DAY = UI_META_BY_CODE.DIA_DAS_MAES
-UI_META_BY_CODE.VALENTINES_DAY = UI_META_BY_CODE.DIA_DOS_NAMORADOS
-UI_META_BY_CODE.FRIENDSHIP_DAY = UI_META_BY_CODE.DIA_DA_AMIZADE
-UI_META_BY_CODE.FATHERS_DAY = UI_META_BY_CODE.DIA_DOS_PAIS
-UI_META_BY_CODE.CHRISTMAS = UI_META_BY_CODE.NATAL
+export function normalizeBackendDate(value: BackendDate) {
+  if (Array.isArray(value)) {
+    const [year, month, day] = value
+    return `${year}-${pad(month)}-${pad(day)}`
+  }
+  return value
+}
 
 function splitName(name: string) {
   const parts = name.trim().split(/\s+/).filter(Boolean)
@@ -108,89 +60,55 @@ export function daysUntil(date: string, referenceDate = new Date()) {
   return Math.ceil((target.getTime() - today.getTime()) / 86400000)
 }
 
-function nextSpecialDateByCode(dates: BackendSpecialDate[], referenceDate = new Date()) {
-  const nextByCode = new Map<string, BackendSpecialDate>()
-
-  dates.forEach((date) => {
-    const remainingDays = daysUntil(date.date, referenceDate)
-    if (remainingDays < 0) return
-
-    const current = nextByCode.get(date.code)
-    if (!current || daysUntil(current.date, referenceDate) > remainingDays) {
-      nextByCode.set(date.code, date)
-    }
-  })
-
-  return [...nextByCode.values()]
-}
-
-function mapContact(contact: BackendContact): Contact {
-  const { firstName, lastName } = splitName(contact.name)
+function mapContact(contact: BackendContact): SpecialDateContact {
+  const { firstName } = splitName(contact.name)
   return {
     id: contact.id,
-    firstName,
-    lastName,
     fullName: contact.name,
-    birthdate: contact.birthday ?? undefined,
-    phones: [],
-    emails: [],
-    groups: [],
-    createdAt: '',
-    updatedAt: '',
+    firstName,
+    gender: contact.gender ?? undefined,
+    phone: contact.phoneNumbers?.[0]?.number,
+    email: contact.emailAddresses?.[0]?.email,
   }
 }
 
 export function mapSpecialDate(
   date: BackendSpecialDate,
-  contacts: Contact[] = [],
+  contacts: SpecialDateContact[] = [],
   referenceDate = new Date(),
 ): SpecialDate {
-  const meta = UI_META_BY_CODE[date.code] ?? {
-    key: date.code.toLowerCase(),
-    emoji: '📌',
-    name: date.title,
-    description: date.category,
-  }
-  const remainingDays = daysUntil(date.date, referenceDate)
+  const normalizedDate = normalizeBackendDate(date.date)
+  const meta = META_BY_CODE[date.code]
+  const remainingDays = daysUntil(normalizedDate, referenceDate)
+
   return {
-    key: meta.key,
+    key: meta?.key ?? date.code.toLowerCase(),
     code: date.code,
-    emoji: meta.emoji,
-    name: meta.name,
-    description: meta.description,
-    date: date.date,
+    emoji: meta?.emoji ?? '📌',
+    name: meta?.name ?? date.title,
+    description: meta?.description ?? date.category,
+    date: normalizedDate,
     type: date.category,
     daysUntil: remainingDays,
     isToday: remainingDays === 0,
-    contacts: contacts.map((contact) => ({
-      id: contact.id,
-      fullName: contact.fullName,
-      firstName: contact.firstName,
-      gender: contact.gender,
-      phone: contact.phones[0]?.phone,
-      email: contact.emails[0]?.email,
-    })),
+    contacts,
   }
 }
 
-async function getAssociationsByCode(contacts: Contact[]) {
-  const entries = await Promise.all(
-    contacts.map(async (contact) => {
-      const associations = await apiClient
-        .get<BackendContactSpecialDate[]>(`/contacts/${contact.id}/special-dates`)
-        .then((response) => response.data)
-        .catch(() => [])
-      return associations.map((association) => ({ association, contact }))
-    }),
-  )
+function nextSpecialDateByCode(dates: BackendSpecialDate[], referenceDate = new Date()) {
+  const nextByCode = new Map<string, BackendSpecialDate>()
 
-  const byCode = new Map<string, Contact[]>()
-  entries.flat().forEach(({ association, contact }) => {
-    const current = byCode.get(association.code) ?? []
-    current.push(contact)
-    byCode.set(association.code, current)
+  dates.forEach((date) => {
+    const remainingDays = daysUntil(normalizeBackendDate(date.date), referenceDate)
+    if (remainingDays < 0) return
+
+    const current = nextByCode.get(date.code)
+    if (!current || daysUntil(normalizeBackendDate(current.date), referenceDate) > remainingDays) {
+      nextByCode.set(date.code, date)
+    }
   })
-  return byCode
+
+  return [...nextByCode.values()]
 }
 
 async function listSpecialDatesForCurrentAndNextYear() {
@@ -199,25 +117,55 @@ async function listSpecialDatesForCurrentAndNextYear() {
     apiClient.get<BackendSpecialDate[]>('/special-dates', { params: { year } }).then((response) => response.data),
     apiClient.get<BackendSpecialDate[]>('/special-dates', { params: { year: year + 1 } }).then((response) => response.data),
   ])
+
   return nextSpecialDateByCode([...currentYearDates, ...nextYearDates])
 }
 
-export const specialDatesApi = {
-  upcoming: async (days = 365): Promise<SpecialDate[]> => {
-    const [dates, contactsResponse] = await Promise.all([
-      listSpecialDatesForCurrentAndNextYear(),
-      apiClient.get<BackendContact[]>('/contacts').then((response) => response.data).catch(() => []),
-    ])
-    const contacts = contactsResponse.map(mapContact)
-    const associations = await getAssociationsByCode(contacts)
-    return dates
-      .map((date) => mapSpecialDate(date, associations.get(date.code) ?? []))
-      .filter((date) => date.daysUntil >= 0 && date.daysUntil <= days)
-      .sort((first, second) => first.daysUntil - second.daysUntil)
-  },
+async function getAssociationsByCode(contacts: BackendContact[]) {
+  const contactById = new Map(contacts.map((contact) => [contact.id, mapContact(contact)]))
+  const entries = await Promise.all(
+    contacts.map(async (contact) => {
+      const associations = await apiClient
+        .get<BackendContactSpecialDate[]>(`/contacts/${contact.id}/special-dates`)
+        .then((response) => response.data)
+        .catch(() => [])
 
-  all: async (): Promise<SpecialDate[]> => {
-    const dates = await listSpecialDatesForCurrentAndNextYear()
-    return dates.map((date) => mapSpecialDate(date))
-  },
+      return associations.map((association) => ({ association, contact: contactById.get(contact.id) }))
+    }),
+  )
+
+  const byCode = new Map<string, SpecialDateContact[]>()
+  entries.flat().forEach(({ association, contact }) => {
+    if (!contact) return
+    const current = byCode.get(association.code) ?? []
+    current.push({ ...contact, associationId: association.id })
+    byCode.set(association.code, current)
+  })
+
+  return byCode
+}
+
+async function listMappedSpecialDates(days: number) {
+  const [dates, contacts] = await Promise.all([
+    listSpecialDatesForCurrentAndNextYear(),
+    apiClient.get<BackendContact[]>('/contacts').then((response) => response.data).catch(() => []),
+  ])
+  const associations = await getAssociationsByCode(contacts)
+
+  return dates
+    .map((date) => mapSpecialDate(date, associations.get(date.code) ?? []))
+    .filter((date) => date.daysUntil >= 0 && date.daysUntil <= days)
+    .sort((first, second) => first.daysUntil - second.daysUntil)
+}
+
+export const specialDatesApi = {
+  upcoming: (days = 365): Promise<SpecialDate[]> => listMappedSpecialDates(days),
+
+  all: (): Promise<SpecialDate[]> => listMappedSpecialDates(365),
+
+  addContact: (contactId: number, code: SpecialDateCode | string) =>
+    apiClient.post<BackendContactSpecialDate>(`/contacts/${contactId}/special-dates`, { code }),
+
+  removeContact: (contactId: number, associationId: number) =>
+    apiClient.delete(`/contacts/${contactId}/special-dates/${associationId}`),
 }
