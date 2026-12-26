@@ -13,7 +13,6 @@ type BackendSpecialDate = {
 type BackendContact = {
   id: number
   name: string
-  gender?: string | null
   phoneNumbers?: Array<{ number: string }>
   emailAddresses?: Array<{ email: string }>
 }
@@ -66,7 +65,6 @@ function mapContact(contact: BackendContact): SpecialDateContact {
     id: contact.id,
     fullName: contact.name,
     firstName,
-    gender: contact.gender ?? undefined,
     phone: contact.phoneNumbers?.[0]?.number,
     email: contact.emailAddresses?.[0]?.email,
   }

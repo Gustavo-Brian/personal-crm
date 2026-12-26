@@ -19,8 +19,6 @@ describe('contacts api mapping', () => {
       firstName: 'Brian',
       lastName: 'Silva',
       birthdate: '2000-05-10',
-      gender: 'MASCULINO',
-      sexuality: 'HETEROSSEXUAL',
       relationship: 'AMIGO',
       phones: [{ phone: '(31) 99999-0000', type: 'PERSONAL' }],
       emails: [{ email: 'brian@example.com', type: 'PERSONAL' }],
@@ -43,11 +41,11 @@ describe('contacts api mapping', () => {
       celebrations: ['dia_namorados'],
     })
 
+    expect(payload).not.toHaveProperty('gender')
+    expect(payload).not.toHaveProperty('sexuality')
     expect(payload).toMatchObject({
       name: 'Brian Silva',
       birthday: '2000-05-10',
-      gender: 'MASCULINO',
-      sexuality: 'HETEROSSEXUAL',
       relationship: 'AMIGO',
       jobTitle: 'Frontend Developer',
       organization: 'Acme',
@@ -67,8 +65,6 @@ describe('contacts api mapping', () => {
       organization: 'Studio Norte',
       jobTitle: 'Designer',
       birthday: '1998-03-15',
-      gender: 'FEMININO',
-      sexuality: 'BISSEXUAL',
       relationship: 'AMIGO',
       phoneNumbers: [{ id: 2, label: 'PERSONAL', number: '31988887777' }],
       emailAddresses: [{ id: 3, label: 'WORK', email: 'ana@studio.com' }],
@@ -91,6 +87,8 @@ describe('contacts api mapping', () => {
       updatedAt: '2026-06-02T10:00:00',
     }, [{ id: 1, name: 'Friends', color: '#3B82F6' }], ['dia_amigos'])
 
+    expect(mapped).not.toHaveProperty('gender')
+    expect(mapped).not.toHaveProperty('sexuality')
     expect(mapped).toMatchObject({
       id: 7,
       firstName: 'Ana',
@@ -98,8 +96,6 @@ describe('contacts api mapping', () => {
       fullName: 'Ana Maria Costa',
       company: 'Studio Norte',
       profession: 'Designer',
-      gender: 'FEMININO',
-      sexuality: 'BISSEXUAL',
       relationship: 'AMIGO',
       groups: [{ id: 1, name: 'Friends', color: '#3B82F6' }],
       celebrations: ['dia_amigos'],

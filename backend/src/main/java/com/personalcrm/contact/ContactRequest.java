@@ -19,12 +19,6 @@ public record ContactRequest(
 
         LocalDate birthday,
 
-        @Size(max = 40, message = "Gender must have at most 40 characters")
-        String gender,
-
-        @Size(max = 40, message = "Sexuality must have at most 40 characters")
-        String sexuality,
-
         @Size(max = 80, message = "Relationship must have at most 80 characters")
         String relationship,
 

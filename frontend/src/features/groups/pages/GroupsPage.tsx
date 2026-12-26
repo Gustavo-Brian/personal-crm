@@ -15,7 +15,6 @@ import type { Contact } from '../../contacts/types'
 import {
   Avatar,
   Button,
-  ConfirmDeleteAllModal,
   EmptyState,
   Input,
   Modal,
@@ -218,7 +217,6 @@ export default function GroupsPage() {
   const [saving, setSaving] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState<Group | null>(null)
   const [deleting, setDeleting] = useState(false)
-  const [showResetModal, setShowResetModal] = useState(false)
 
   async function load() {
     setLoading(true)
@@ -291,13 +289,6 @@ export default function GroupsPage() {
     }
   }
 
-  async function deleteAll() {
-    await Promise.allSettled(groups.map((group) => groupsApi.delete(group.id)))
-    setGroups([])
-    setShowResetModal(false)
-    await load()
-  }
-
   const totalLinks = groups.reduce((sum, group) => sum + group.contactCount, 0)
 
   return (
@@ -310,15 +301,6 @@ export default function GroupsPage() {
           </p>
         </div>
         <div className="flex items-center gap-2 shrink-0">
-          {groups.length > 0 && (
-            <button
-              onClick={() => setShowResetModal(true)}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium text-danger-500 hover:bg-danger-500/10 border border-danger-500/20 transition-colors"
-            >
-              <Trash2 size={13} />
-              <span className="hidden sm:inline">Limpar</span>
-            </button>
-          )}
           <Button icon={<Plus size={14} />} size="sm" onClick={openNew}>Novo</Button>
         </div>
       </div>
@@ -470,14 +452,6 @@ export default function GroupsPage() {
         )}
       </Modal>
 
-      {showResetModal && (
-        <ConfirmDeleteAllModal
-          entityName="agrupamentos"
-          totalCount={groups.length}
-          onConfirm={deleteAll}
-          onClose={() => setShowResetModal(false)}
-        />
-      )}
     </div>
   )
 }

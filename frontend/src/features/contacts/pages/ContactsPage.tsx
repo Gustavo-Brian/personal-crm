@@ -1,11 +1,11 @@
 import { useEffect, useState, useMemo } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Users, Plus, ChevronRight, X, Tag, Phone, Mail, Search, Trash2 } from 'lucide-react'
+import { Users, Plus, ChevronRight, X, Tag, Phone, Mail, Search } from 'lucide-react'
 import { contactsApi } from '../api'
 import { groupsApi } from '../../groups/api'
 import type { Contact } from '../types'
 import type { Group } from '../../groups/types'
-import { Avatar, Badge, Button, Spinner, EmptyState, ConfirmDeleteAllModal } from '../../../core/components/ui'
+import { Avatar, Badge, Button, Spinner, EmptyState } from '../../../core/components/ui'
 import { isValid, differenceInYears } from 'date-fns'
 
 function calcAge(birthdate: unknown): number | null {
@@ -30,7 +30,6 @@ export default function ContactsPage() {
   const [noGroup,       setNoGroup]       = useState(false)
   const [showAllGroups, setShowAllGroups] = useState(false)
   const [search,        setSearch]        = useState('')
-  const [showResetModal, setShowResetModal] = useState(false)
   const navigate = useNavigate()
 
   async function load() {
@@ -57,16 +56,6 @@ export default function ContactsPage() {
   }
 
   useEffect(() => { load() }, [])
-
-  async function deleteAll() {
-    await Promise.allSettled(allContacts.map(c => contactsApi.delete(c.id)))
-    setAllContacts([])
-    setSelectedGroup(null)
-    setNoGroup(false)
-    setSearch('')
-    setShowResetModal(false)
-    load()
-  }
 
   const displayed = useMemo(() => {
     let list = allContacts
@@ -125,15 +114,6 @@ export default function ContactsPage() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          {allContacts.length > 0 && (
-            <button
-              onClick={() => setShowResetModal(true)}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium text-danger-500 hover:bg-danger-500/10 border border-danger-500/20 transition-all"
-              title="Excluir todos os contatos">
-              <Trash2 size={13} />
-              <span className="hidden sm:inline">Limpar tudo</span>
-            </button>
-          )}
           <Link to="/contacts/new">
             <Button icon={<Plus size={14} />} size="sm">Novo</Button>
           </Link>
@@ -257,14 +237,6 @@ export default function ContactsPage() {
             </div>
           ))}
         </div>
-      )}
-      {showResetModal && (
-        <ConfirmDeleteAllModal
-          entityName="contatos"
-          totalCount={allContacts.length}
-          onConfirm={deleteAll}
-          onClose={() => setShowResetModal(false)}
-        />
       )}
     </div>
   )

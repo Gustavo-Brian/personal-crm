@@ -16,7 +16,6 @@ import type { Contact } from '../../contacts/types'
 import {
   Avatar,
   Button,
-  ConfirmDeleteAllModal,
   EmptyState,
   Input,
   Modal,
@@ -93,7 +92,6 @@ export default function AppointmentsPage() {
   const [saving, setSaving] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState<Appointment | null>(null)
   const [deleting, setDeleting] = useState(false)
-  const [showResetModal, setShowResetModal] = useState(false)
 
   async function load() {
     setLoading(true)
@@ -186,13 +184,6 @@ export default function AppointmentsPage() {
     }
   }
 
-  async function deleteAll() {
-    await Promise.allSettled(appointments.map((appointment) => appointmentsApi.delete(appointment.id)))
-    setAppointments([])
-    setShowResetModal(false)
-    await load()
-  }
-
   const contactOptions = [
     { value: '', label: 'Sem contato vinculado' },
     ...contacts.map((contact) => ({ value: String(contact.id), label: contact.fullName })),
@@ -212,15 +203,6 @@ export default function AppointmentsPage() {
           </p>
         </div>
         <div className="flex items-center gap-2 shrink-0">
-          {appointments.length > 0 && (
-            <button
-              onClick={() => setShowResetModal(true)}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium text-danger-500 hover:bg-danger-500/10 border border-danger-500/20 transition-colors"
-            >
-              <Trash2 size={13} />
-              <span className="hidden sm:inline">Limpar</span>
-            </button>
-          )}
           <Button icon={<Plus size={14} />} size="sm" onClick={openNew}>Novo</Button>
         </div>
       </div>
@@ -410,14 +392,6 @@ export default function AppointmentsPage() {
         )}
       </Modal>
 
-      {showResetModal && (
-        <ConfirmDeleteAllModal
-          entityName="compromissos"
-          totalCount={appointments.length}
-          onConfirm={deleteAll}
-          onClose={() => setShowResetModal(false)}
-        />
-      )}
     </div>
   )
 }

@@ -8,7 +8,7 @@ export interface GroupSummary { id: number; name: string; color: string; icon?: 
 
 export interface Contact {
   id: number; firstName: string; lastName: string; nickname?: string; fullName: string;
-  birthdate?: string; gender?: string; sexuality?: string; relationship?: string; celebrations?: string[];
+  birthdate?: string; relationship?: string; celebrations?: string[];
   profession?: string; company?: string; areaOfWork?: string; academicStatus?: string;
   academicCourse?: string; academicInstitution?: string; academicTitle?: string; graduationYear?: number;
   howWeMet?: string;
@@ -21,7 +21,7 @@ export interface Contact {
 
 export interface ContactRequest {
   firstName?: string; lastName?: string; nickname?: string;
-  birthdate?: string; gender?: string; sexuality?: string; relationship?: string;
+  birthdate?: string; relationship?: string;
   profession?: string; company?: string; areaOfWork?: string; academicStatus?: string;
   academicCourse?: string; academicInstitution?: string; academicTitle?: string; graduationYear?: number;
   howWeMet?: string;

@@ -147,5 +147,3 @@ export function EmptyState({ icon, title, description, action }: {
     </div>
   )
 }
-
-export { ConfirmDeleteAllModal } from './ConfirmDeleteAllModal'

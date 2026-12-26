@@ -22,8 +22,6 @@ type BackendContact = {
   organization?: string | null
   jobTitle?: string | null
   birthday?: string | null
-  gender?: string | null
-  sexuality?: string | null
   relationship?: string | null
   phoneNumbers?: Array<{ id?: number; label?: string | null; number: string }>
   emailAddresses?: Array<{ id?: number; label?: string | null; email: string }>
@@ -106,8 +104,6 @@ type BackendContactPayload = {
   organization?: string | null
   jobTitle?: string | null
   birthday?: string | null
-  gender?: string | null
-  sexuality?: string | null
   relationship?: string | null
   phoneNumbers: Array<{ label?: string | null; number: string }>
   emailAddresses: Array<{ label?: string | null; email: string }>
@@ -243,8 +239,6 @@ export function mapBackendContact(
     lastName,
     fullName: contact.name,
     birthdate: contact.birthday ?? undefined,
-    gender: contact.gender ?? undefined,
-    sexuality: contact.sexuality ?? undefined,
     relationship: contact.relationship ?? undefined,
     profession: contact.jobTitle ?? undefined,
     company: contact.organization ?? undefined,
@@ -309,8 +303,6 @@ export function toBackendContactPayload(data: ContactRequest | Contact): Backend
     organization,
     jobTitle,
     birthday: clean(data.birthdate) ?? null,
-    gender: clean(data.gender) ?? null,
-    sexuality: clean(data.sexuality) ?? null,
     relationship: clean(data.relationship) ?? null,
     phoneNumbers: phones,
     emailAddresses: emails,
@@ -332,8 +324,6 @@ function mergeContactPatch(current: Contact, patch: ContactRequest): ContactRequ
     lastName: patch.lastName ?? current.lastName,
     nickname: patch.nickname ?? current.nickname,
     birthdate: patch.birthdate ?? current.birthdate,
-    gender: patch.gender ?? current.gender,
-    sexuality: patch.sexuality ?? current.sexuality,
     relationship: patch.relationship ?? current.relationship,
     profession: patch.profession ?? current.profession,
     company: patch.company ?? current.company,

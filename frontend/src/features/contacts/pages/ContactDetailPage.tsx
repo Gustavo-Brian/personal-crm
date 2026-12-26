@@ -24,32 +24,6 @@ const DATE_TYPES = [
 ]
 
 const CONTACT_TYPE_LABEL: Record<string, string> = { PERSONAL: 'Pessoal', WORK: 'Trabalho', OTHER: 'Outro' }
-const GENDER_LABEL: Record<string, string> = {
-  MASCULINO: 'Masculino',
-  FEMININO: 'Feminino',
-  NAO_BINARIO: 'Não binário',
-  HOMEM_TRANS: 'Homem trans',
-  MULHER_TRANS: 'Mulher trans',
-  GENERO_FLUIDO: 'Gênero fluido',
-  AGENERO: 'Agênero',
-  INTERSEXO: 'Intersexo',
-  OUTRO: 'Outro',
-  PREFERE_NAO_INFORMAR: 'Prefere não informar',
-  NA: 'N/A',
-}
-const SEXUALITY_LABEL: Record<string, string> = {
-  HETEROSSEXUAL: 'Heterossexual',
-  HOMOSSEXUAL: 'Homossexual',
-  BISSEXUAL: 'Bissexual',
-  PANSEXUAL: 'Pansexual',
-  ASSEXUAL: 'Assexual',
-  DEMISEXUAL: 'Demissexual',
-  QUEER: 'Queer',
-  QUESTIONANDO: 'Questionando',
-  OUTRO: 'Outro',
-  PREFERE_NAO_INFORMAR: 'Prefere não informar',
-}
-
 function safeDate(val: unknown): Date | null {
   if (!val) return null
   // Java LocalDate can arrive as [year, month, day] in some serialized responses.
@@ -290,16 +264,6 @@ export default function ContactDetailPage() {
           </div>
 
           <div className="flex flex-wrap gap-2 mt-3">
-            {contact.gender && (
-              <span className="text-xs px-2.5 py-1 rounded-full bg-light-hover dark:bg-dark-hover text-gray-500 dark:text-gray-400 font-medium">
-                {GENDER_LABEL[contact.gender] ?? contact.gender}
-              </span>
-            )}
-            {contact.sexuality && (
-              <span className="text-xs px-2.5 py-1 rounded-full bg-light-hover dark:bg-dark-hover text-gray-500 dark:text-gray-400 font-medium">
-                {SEXUALITY_LABEL[contact.sexuality] ?? contact.sexuality}
-              </span>
-            )}
             {contact.relationship && (
               <span className="text-xs px-2.5 py-1 rounded-full bg-light-hover dark:bg-dark-hover text-gray-500 dark:text-gray-400 font-medium">
                 {contact.relationship.replace(/_/g, ' ').toLowerCase()}

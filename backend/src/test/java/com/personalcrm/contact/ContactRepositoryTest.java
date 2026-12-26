@@ -33,8 +33,6 @@ class ContactRepositoryTest {
                 "US Navy",
                 "Computer Scientist",
                 LocalDate.of(1906, 12, 9),
-                "FEMININO",
-                "BISSEXUAL",
                 null,
                 null,
                 List.of(),
@@ -49,8 +47,6 @@ class ContactRepositoryTest {
         assertThat(found.get().getName()).isEqualTo("Grace Hopper");
         assertThat(found.get().getOwner().getId()).isEqualTo(owner.getId());
         assertThat(found.get().getBirthday()).isEqualTo(LocalDate.of(1906, 12, 9));
-        assertThat(found.get().getGender()).isEqualTo("FEMININO");
-        assertThat(found.get().getSexuality()).isEqualTo("BISSEXUAL");
         assertThat(found.get().getCreatedAt()).isNotNull();
         assertThat(found.get().getUpdatedAt()).isNotNull();
     }

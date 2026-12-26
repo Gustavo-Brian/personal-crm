@@ -13,33 +13,6 @@ import { Button, Input, Select, Spinner } from '../../../core/components/ui'
 
 const PHONE_TYPES  = [{ value: 'PERSONAL', label: 'Pessoal' }, { value: 'WORK', label: 'Trabalho' }, { value: 'OTHER', label: 'Outro' }]
 const EMAIL_TYPES  = [{ value: 'PERSONAL', label: 'Pessoal' }, { value: 'WORK', label: 'Trabalho' }, { value: 'OTHER', label: 'Outro' }]
-const GENDER_OPTIONS = [
-  { value: '', label: 'Não informado' },
-  { value: 'MASCULINO', label: 'Masculino' },
-  { value: 'FEMININO', label: 'Feminino' },
-  { value: 'NAO_BINARIO', label: 'Não binário' },
-  { value: 'HOMEM_TRANS', label: 'Homem trans' },
-  { value: 'MULHER_TRANS', label: 'Mulher trans' },
-  { value: 'GENERO_FLUIDO', label: 'Gênero fluido' },
-  { value: 'AGENERO', label: 'Agênero' },
-  { value: 'INTERSEXO', label: 'Intersexo' },
-  { value: 'OUTRO', label: 'Outro' },
-  { value: 'PREFERE_NAO_INFORMAR', label: 'Prefere não informar' },
-  { value: 'NA', label: 'N/A' },
-]
-const SEXUALITY_OPTIONS = [
-  { value: '', label: 'Não informado' },
-  { value: 'HETEROSSEXUAL', label: 'Heterossexual' },
-  { value: 'HOMOSSEXUAL', label: 'Homossexual' },
-  { value: 'BISSEXUAL', label: 'Bissexual' },
-  { value: 'PANSEXUAL', label: 'Pansexual' },
-  { value: 'ASSEXUAL', label: 'Assexual' },
-  { value: 'DEMISEXUAL', label: 'Demissexual' },
-  { value: 'QUEER', label: 'Queer' },
-  { value: 'QUESTIONANDO', label: 'Questionando' },
-  { value: 'OUTRO', label: 'Outro' },
-  { value: 'PREFERE_NAO_INFORMAR', label: 'Prefere não informar' },
-]
 const RELATIONSHIP_OPTIONS = [
   { value: '', label: 'Não informado' },
   { value: 'FAMILIA', label: 'Família' },
@@ -97,7 +70,7 @@ function Section({ icon, title, children }: {
 
 type FormData = {
   firstName: string; lastName: string; nickname: string; birthdate: string
-  gender: string; sexuality: string; relationship: string; howWeMet: string
+  relationship: string; howWeMet: string
   phones: { phone: string; type: string }[]
   emails: { email: string; type: string }[]
   address: { street: string; number: string; neighborhood: string; city: string; state: string; zip: string; country: string }
@@ -123,7 +96,7 @@ export default function ContactFormPage() {
 
   const { register, control, handleSubmit, reset, setValue, getValues } = useForm<FormData>({
     defaultValues: {
-      firstName: '', lastName: '', nickname: '', birthdate: '', gender: '', sexuality: '', relationship: '', howWeMet: '',
+      firstName: '', lastName: '', nickname: '', birthdate: '', relationship: '', howWeMet: '',
       phones: [{ phone: '', type: 'PERSONAL' }], emails: [],
       address: { street: '', number: '', neighborhood: '', city: '', state: '', zip: '', country: 'Brasil' },
       profession: '', company: '', areaOfWork: '', academicStatus: '',
@@ -195,7 +168,7 @@ export default function ContactFormPage() {
       setPhoneSynced(wa === ph0 || wa === '')
       reset({
         firstName: c.firstName ?? '', lastName: c.lastName ?? '', nickname: c.nickname ?? '',
-        birthdate: c.birthdate ?? '', gender: c.gender ?? '', sexuality: c.sexuality ?? '', relationship: c.relationship ?? '',
+        birthdate: c.birthdate ?? '', relationship: c.relationship ?? '',
         howWeMet: c.howWeMet ?? '',
         phones: c.phones.length > 0 ? c.phones.map(p => ({ phone: p.phone, type: p.type })) : [{ phone: '', type: 'PERSONAL' }],
         emails: c.emails.map(e => ({ email: e.email, type: e.type })),
@@ -287,8 +260,6 @@ export default function ContactFormPage() {
         lastName:  data.lastName  || undefined,
         nickname:  data.nickname  || undefined,
         birthdate: data.birthdate || undefined,
-        gender:    data.gender    || undefined,
-        sexuality: data.sexuality || undefined,
         relationship: data.relationship || undefined,
         howWeMet:  data.howWeMet  || undefined,
         profession:    primaryOccupation?.title || data.profession || undefined,
@@ -352,10 +323,6 @@ export default function ContactFormPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Input label="Apelido / Nome social" placeholder="Como você chama?" {...register('nickname')} />
               <Input label="Data de nascimento" type="date" {...register('birthdate')} />
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <Select label="Gênero" options={GENDER_OPTIONS} {...register('gender')} />
-              <Select label="Sexualidade" options={SEXUALITY_OPTIONS} {...register('sexuality')} />
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Select label="Relacionamento" options={RELATIONSHIP_OPTIONS} {...register('relationship')} />

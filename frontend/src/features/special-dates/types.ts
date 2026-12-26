@@ -74,7 +74,6 @@ export interface SpecialDateContact {
   associationId?: number
   fullName: string
   firstName: string
-  gender?: string
   phone?: string
   email?: string
 }
