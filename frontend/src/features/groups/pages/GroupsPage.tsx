@@ -156,7 +156,7 @@ function GroupCard({
               ) : contacts.length === 0 ? (
                 <div className="px-4 py-5 text-center">
                   <Users size={28} className="mx-auto text-gray-300 dark:text-gray-600 mb-2" />
-                  <p className="text-xs text-gray-400">Nenhum contato neste agrupamento.</p>
+                  <p className="text-xs text-gray-400">Nenhum contato neste grupo.</p>
                 </div>
               ) : (
                 <div className="px-4 py-3 space-y-2">
@@ -295,9 +295,9 @@ export default function GroupsPage() {
     <div className="space-y-4 animate-fade-in">
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-xl font-bold text-gray-900 dark:text-gray-100">Agrupamentos</h1>
+          <h1 className="text-xl font-bold text-gray-900 dark:text-gray-100">Grupos</h1>
           <p className="text-xs text-gray-400 mt-0.5">
-            {groups.length} agrupamento{groups.length !== 1 ? 's' : ''} · {totalLinks} vínculo{totalLinks !== 1 ? 's' : ''} totais
+            {groups.length} grupo{groups.length !== 1 ? 's' : ''} · {totalLinks} vínculo{totalLinks !== 1 ? 's' : ''}
           </p>
         </div>
         <div className="flex items-center gap-2 shrink-0">
@@ -311,7 +311,7 @@ export default function GroupsPage() {
             <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
             <input
               className="input pl-9 text-sm w-full"
-              placeholder="Buscar agrupamento..."
+              placeholder="Buscar grupo..."
               value={search}
               onChange={(event) => setSearch(event.target.value)}
             />
@@ -339,8 +339,8 @@ export default function GroupsPage() {
       ) : groups.length === 0 ? (
         <EmptyState
           icon={<Tags size={40} />}
-          title="Nenhum agrupamento"
-          action={<Button icon={<Plus size={14} />} size="sm" onClick={openNew}>Criar agrupamento</Button>}
+          title="Nenhum grupo"
+          action={<Button icon={<Plus size={14} />} size="sm" onClick={openNew}>Criar grupo</Button>}
         />
       ) : displayedGroups.length === 0 ? (
         <EmptyState
@@ -363,7 +363,7 @@ export default function GroupsPage() {
       <Modal
         open={modalOpen}
         onClose={() => setModalOpen(false)}
-        title={editing ? 'Editar agrupamento' : 'Novo agrupamento'}
+        title={editing ? 'Editar grupo' : 'Novo grupo'}
         size="sm"
       >
         <div className="space-y-4">
@@ -410,7 +410,7 @@ export default function GroupsPage() {
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-sm font-semibold text-gray-800 dark:text-gray-200 truncate">
-                {form.name || 'Agrupamento'}
+                {form.name || 'Grupo'}
               </p>
               {form.description && <p className="text-xs text-gray-400 truncate">{form.description}</p>}
             </div>
@@ -424,7 +424,7 @@ export default function GroupsPage() {
         </div>
       </Modal>
 
-      <Modal open={!!deleteTarget} onClose={() => setDeleteTarget(null)} title="Excluir agrupamento" size="sm">
+      <Modal open={!!deleteTarget} onClose={() => setDeleteTarget(null)} title="Excluir grupo" size="sm">
         {deleteTarget && (
           <div className="space-y-4">
             <div className="flex items-center gap-3 p-4 bg-danger-500/5 border border-danger-500/20 rounded-xl">
@@ -442,7 +442,7 @@ export default function GroupsPage() {
               </div>
             </div>
             <p className="text-sm text-gray-600 dark:text-gray-400">
-              Os contatos permanecem cadastrados após a exclusão do agrupamento.
+              Os contatos permanecem cadastrados após a exclusão do grupo.
             </p>
             <div className="flex gap-2 justify-end">
               <Button variant="secondary" onClick={() => setDeleteTarget(null)}>Cancelar</Button>

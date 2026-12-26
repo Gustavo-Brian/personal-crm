@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowLeft, Save, Eye, EyeOff, CheckCircle, AlertCircle, User, Mail, Lock, ShieldCheck } from 'lucide-react'
+import { LogOut, Sun, Moon, Save, Eye, EyeOff, CheckCircle, AlertCircle, User, Lock, ShieldCheck } from 'lucide-react'
 import { authApi as userApi } from '../api'
+import { useTheme } from '../../../core/hooks/useTheme'
 import { useAuth } from '../hooks'
 import { Avatar } from '../../../core/components/ui'
 
@@ -26,8 +27,8 @@ function PasswordInput({
         />
         <button
           type="button"
-          onMouseDown={e => { e.preventDefault(); setShow(s => !s) }}
-          onTouchEnd={e => { e.preventDefault(); setShow(s => !s) }}
+          aria-label={show ? 'Ocultar senha' : 'Mostrar senha'}
+          onClick={() => setShow(s => !s)}
           className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors">
           {show ? <EyeOff size={15} /> : <Eye size={15} />}
         </button>
@@ -41,7 +42,8 @@ type Section = 'profile' | 'password'
 
 export default function CredentialsPage() {
   const navigate = useNavigate()
-  const { user, updateUser } = useAuth()
+  const { user, saveSession, logout } = useAuth()
+  const { theme, toggle } = useTheme()
 
   // ── Seção ativa ────────────────────────────────────────────────────────────
   const [section, setSection] = useState<Section>('profile')
@@ -66,7 +68,7 @@ export default function CredentialsPage() {
   function clearFeedback() { setSuccess(''); setError('') }
 
   const pwdMatch = !newPwd || newPwd === confirmPwd
-  const pwdValid = !newPwd || newPwd.length >= 6
+  const pwdValid = !newPwd || newPwd.length >= 8 && newPwd.length <= 72
 
   // ── Salvar perfil (nome + email) ───────────────────────────────────────────
   async function saveProfile() {
@@ -74,12 +76,10 @@ export default function CredentialsPage() {
     if (!confirmIdentity) { setError('Confirme sua senha atual para salvar.'); return }
     setSaving(true)
     try {
-      await userApi.updateCredentials({
-        name:            name !== user?.name   ? name  : undefined,
-        email:           email !== user?.email ? email : undefined,
-        currentPassword: confirmIdentity,
-      })
-      updateUser({ name, email })
+      const updated = await userApi.updateCredentials({ name, email, currentPassword: confirmIdentity })
+      saveSession(updated)
+      setName(updated.name)
+      setEmail(updated.email)
       setSuccess('Dados atualizados com sucesso!')
       setConfirmIdentity('')
     } catch (e: any) {
@@ -90,13 +90,16 @@ export default function CredentialsPage() {
   // ── Alterar senha ──────────────────────────────────────────────────────────
   async function savePassword() {
     clearFeedback()
+    if (!user) return
     if (!currentPwd) { setError('Informe sua senha atual.'); return }
-    if (!pwdValid)   { setError('A nova senha deve ter ao menos 6 caracteres.'); return }
+    if (!pwdValid)   { setError('A nova senha deve ter de 8 a 72 caracteres.'); return }
     if (!pwdMatch)   { setError('A confirmação não coincide com a nova senha.'); return }
     if (!newPwd)     { setError('Informe a nova senha.'); return }
     setSaving(true)
     try {
-      await userApi.updateCredentials({ currentPassword: currentPwd, newPassword: newPwd })
+      saveSession(await userApi.updateCredentials({
+        name: user.name, email: user.email, currentPassword: currentPwd, newPassword: newPwd,
+      }))
       setSuccess('Senha alterada com sucesso!')
       setCurrentPwd(''); setNewPwd(''); setConfirmPwd('')
     } catch (e: any) {
@@ -108,25 +111,23 @@ export default function CredentialsPage() {
 
   return (
     <div className="max-w-xl mx-auto animate-fade-in space-y-5">
-      {/* Header */}
-      <div className="flex items-center gap-3">
-        <button onClick={() => navigate(-1)}
-          className="p-2 rounded-xl hover:bg-light-hover dark:hover:bg-dark-hover transition-colors text-gray-500">
-          <ArrowLeft size={18} />
-        </button>
-        <div>
-          <h1 className="text-xl font-bold text-gray-900 dark:text-gray-100">Minha conta</h1>
-          <p className="text-xs text-gray-400 mt-0.5">Gerencie suas informações de acesso</p>
-        </div>
-      </div>
+      <h1 className="text-xl font-bold">Perfil</h1>
 
       {/* Card de perfil (só leitura) */}
       <div className="card p-4 flex items-center gap-4">
         <Avatar name={user?.name || '?'} size="lg" />
-        <div>
+        <div className="min-w-0 break-words">
           <p className="font-semibold text-gray-900 dark:text-gray-100">{user?.name}</p>
           <p className="text-sm text-gray-400">{user?.email}</p>
         </div>
+      </div>
+
+      <div className="card px-4 py-3 flex items-center justify-between gap-2">
+        <span className="text-sm font-semibold">Aparência</span>
+        <button className="btn-secondary" onClick={toggle}>
+          {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
+          {theme === 'dark' ? 'Usar tema claro' : 'Usar tema escuro'}
+        </button>
       </div>
 
       {/* Tabs */}
@@ -235,11 +236,11 @@ export default function CredentialsPage() {
                 label="Nova senha"
                 value={newPwd}
                 onChange={v => { setNewPwd(v); clearFeedback() }}
-                placeholder="Mínimo 6 caracteres"
+                placeholder="8 a 72 caracteres"
               />
               {newPwd && !pwdValid && (
                 <p className="text-[11px] text-danger-500 mt-1 flex items-center gap-1">
-                  <AlertCircle size={10} /> Mínimo 6 caracteres
+                  <AlertCircle size={10} /> 8 a 72 caracteres
                 </p>
               )}
             </div>
@@ -287,6 +288,9 @@ export default function CredentialsPage() {
           </div>
         </div>
       )}
+      <button className="btn-danger" onClick={() => { logout(); navigate('/login') }}>
+        <LogOut size={16} />Sair da conta
+      </button>
     </div>
   )
 }

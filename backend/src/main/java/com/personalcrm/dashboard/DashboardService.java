@@ -57,7 +57,7 @@ public class DashboardService {
         this.specialDateAssociationRepository = specialDateAssociationRepository;
         this.specialDateCalculator = specialDateCalculator;
         this.userRepository = userRepository;
-        this.clock = Clock.systemUTC();
+        this.clock = Clock.systemDefaultZone();
     }
 
     @Transactional(readOnly = true)
@@ -89,6 +89,16 @@ public class DashboardService {
                 .toList();
 
         return new DashboardSummaryResponse(totals, upcomingEvents);
+    }
+
+    @Transactional(readOnly = true)
+    public List<DashboardUpcomingEventResponse> getImportantDates(String authenticatedEmail) {
+        User owner = findAuthenticatedUser(authenticatedEmail);
+        // The agenda needs all personal dates, independent of the mixed summary limit.
+        return upcomingImportantDates(owner.getId(), LocalDate.now(clock))
+                .sorted(Comparator.comparing(DashboardUpcomingEventResponse::eventDate)
+                        .thenComparing(DashboardUpcomingEventResponse::title))
+                .toList();
     }
 
     private Stream<DashboardUpcomingEventResponse> upcomingAppointments(Long ownerId, LocalDateTime now) {

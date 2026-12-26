@@ -12,7 +12,5 @@ export interface FeatureConfig {
   icon:     LucideIcon
   path:     string
   routes:   RouteConfig[]
-  /** Aparece na navegação? Default: true */
-  sidebar?: boolean
   order?:   number
 }

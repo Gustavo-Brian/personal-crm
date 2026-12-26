@@ -285,7 +285,7 @@ export default function ContactDetailPage() {
             {contact.groups.map(g => <Badge key={g.id} color={g.color}>{g.name}</Badge>)}
             <button onClick={() => setGroupModal(true)}
               className="badge border border-dashed border-light-muted dark:border-dark-muted text-gray-400 hover:border-primary-500 hover:text-primary-500 transition-all">
-              <Tag size={10} /> {contact.groups.length > 0 ? 'Gerenciar agrupamentos' : 'Adicionar a agrupamento'}
+              <Tag size={10} /> {contact.groups.length > 0 ? 'Gerenciar grupos' : 'Adicionar a um grupo'}
             </button>
           </div>
         </div>
@@ -727,12 +727,12 @@ export default function ContactDetailPage() {
         </div>
       </Modal>
 
-      <Modal open={groupModal} onClose={() => setGroupModal(false)} title="Gerenciar agrupamentos" size="sm">
+      <Modal open={groupModal} onClose={() => setGroupModal(false)} title="Gerenciar grupos" size="sm">
         <div className="space-y-2">
           {groups.length === 0 ? (
             <div className="text-center py-6">
-              <p className="text-sm text-gray-400 mb-3">Nenhum agrupamento criado ainda.</p>
-              <Link to="/groups"><Button variant="secondary" size="sm">Criar agrupamentos</Button></Link>
+              <p className="text-sm text-gray-400 mb-3">Nenhum grupo criado ainda.</p>
+              <Link to="/groups"><Button variant="secondary" size="sm">Criar grupos</Button></Link>
             </div>
           ) : groups.map(g => {
             const inGroup = contact.groups.some(cg => cg.id === g.id)

@@ -1,13 +1,13 @@
 import { createContext, useContext, useState, useCallback, type ReactNode } from 'react'
 import { authApi } from './api'
-import type { AuthUser } from './types'
+import type { AuthResponse, AuthUser } from './types'
 
 interface AuthContextType {
   user: AuthUser | null
   login:      (email: string, password: string) => Promise<void>
   register:   (name: string, email: string, password: string) => Promise<void>
   logout:     () => void
-  updateUser: (data: Partial<AuthUser>) => void
+  saveSession: (data: AuthResponse) => void
   isAuthenticated: boolean
 }
 
@@ -19,21 +19,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return s ? JSON.parse(s) : null
   })
 
-  const login = useCallback(async (email: string, password: string) => {
-    const data = await authApi.login(email, password)
-    localStorage.setItem('crm_token', data.token)
-    const u = { name: data.name, email: data.email }
-    localStorage.setItem('crm_user', JSON.stringify(u))
-    setUser(u)
+  const saveSession = useCallback(({ token, name, email }: AuthResponse) => {
+    localStorage.setItem('crm_token', token)
+    localStorage.setItem('crm_user', JSON.stringify({ name, email }))
+    setUser({ name, email })
   }, [])
 
+  const login = useCallback(async (email: string, password: string) => {
+    saveSession(await authApi.login(email, password))
+  }, [saveSession])
+
   const register = useCallback(async (name: string, email: string, password: string) => {
-    const data = await authApi.register(name, email, password)
-    localStorage.setItem('crm_token', data.token)
-    const u = { name: data.name, email: data.email }
-    localStorage.setItem('crm_user', JSON.stringify(u))
-    setUser(u)
-  }, [])
+    saveSession(await authApi.register(name, email, password))
+  }, [saveSession])
 
   const logout = useCallback(() => {
     localStorage.removeItem('crm_token')
@@ -41,17 +39,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null)
   }, [])
 
-  const updateUser = useCallback((data: Partial<AuthUser>) => {
-    setUser(prev => {
-      if (!prev) return prev
-      const updated = { ...prev, ...data }
-      localStorage.setItem('crm_user', JSON.stringify(updated))
-      return updated
-    })
-  }, [])
-
   return (
-    <AuthContext.Provider value={{ user, login, register, logout, updateUser, isAuthenticated: !!user }}>
+    <AuthContext.Provider value={{ user, login, register, logout, saveSession, isAuthenticated: !!user }}>
       {children}
     </AuthContext.Provider>
   )

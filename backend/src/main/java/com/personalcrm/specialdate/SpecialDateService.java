@@ -33,7 +33,7 @@ public class SpecialDateService {
         this.associationRepository = associationRepository;
         this.contactRepository = contactRepository;
         this.userRepository = userRepository;
-        this.clock = Clock.systemUTC();
+        this.clock = Clock.systemDefaultZone();
     }
 
     @Transactional(readOnly = true)

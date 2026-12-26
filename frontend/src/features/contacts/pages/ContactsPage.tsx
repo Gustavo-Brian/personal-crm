@@ -139,7 +139,7 @@ export default function ContactsPage() {
 
       <div className="card p-3 space-y-2">
         <p className="text-[10px] font-semibold uppercase tracking-widest text-gray-400 dark:text-gray-500 flex items-center gap-1.5">
-          <Tag size={10} /> Filtrar por agrupamento
+          <Tag size={10} /> Filtrar por grupo
         </p>
         <div className="flex flex-wrap gap-1.5">
           <button
@@ -160,7 +160,7 @@ export default function ContactsPage() {
                 : 'text-gray-600 dark:text-gray-400 border-light-border dark:border-dark-border hover:border-gray-400 dark:hover:border-gray-500'
             }`}>
             <span className="w-1.5 h-1.5 rounded-full shrink-0 bg-gray-400" />
-            Sem agrupamento
+            Sem grupo
             {noGroupCount > 0 && (
               <span className={`text-[10px] ${noGroup ? 'opacity-70' : 'text-gray-400'}`}>{noGroupCount}</span>
             )}
@@ -212,8 +212,8 @@ export default function ContactsPage() {
       ) : displayed.length === 0 ? (
         <EmptyState
           icon={<Users size={40} />}
-          title={hasFilter ? 'Nenhum contato neste agrupamento' : 'Nenhum contato ainda'}
-          description={hasFilter ? 'Tente outro agrupamento ou limpe o filtro.' : 'Comece adicionando seu primeiro contato.'}
+          title={hasFilter ? 'Nenhum contato neste grupo' : 'Nenhum contato ainda'}
+          description={hasFilter ? 'Tente outro grupo ou limpe o filtro.' : 'Comece adicionando seu primeiro contato.'}
           action={
             hasFilter
               ? <Button variant="secondary" size="sm" onClick={clearAll} icon={<X size={13} />}>Limpar filtro</Button>

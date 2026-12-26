@@ -197,7 +197,7 @@ export default function AppointmentsPage() {
     <div className="space-y-4 animate-fade-in">
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-xl font-bold text-gray-900 dark:text-gray-100">Compromissos</h1>
+          <h2 className="text-xl font-bold text-gray-900 dark:text-gray-100">Compromissos</h2>
           <p className="text-xs text-gray-400 mt-0.5">
             {appointments.length} compromisso{appointments.length !== 1 ? 's' : ''} · {upcomingCount} futuro{upcomingCount !== 1 ? 's' : ''}
           </p>

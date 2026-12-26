@@ -331,7 +331,7 @@ export default function SpecialDatesPage() {
     <div className="space-y-5 animate-fade-in">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-lg font-bold text-gray-900 dark:text-gray-100">Celebrações</h1>
+          <h2 className="text-lg font-bold text-gray-900 dark:text-gray-100">Celebrações</h2>
           <p className="text-xs text-gray-400 mt-0.5">
             Acompanhe datas recorrentes e vincule contatos aos momentos que pedem uma mensagem.
           </p>

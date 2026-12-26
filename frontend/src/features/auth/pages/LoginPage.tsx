@@ -54,17 +54,17 @@ export default function LoginPage() {
           <div className="w-16 h-16 rounded-2xl bg-white/20 backdrop-blur flex items-center justify-center mx-auto mb-6 shadow-xl">
             <Contact2 size={32} className="text-white" />
           </div>
-          <h1 className="text-3xl font-bold mb-3">Brian's CRM</h1>
+          <h1 className="text-3xl font-bold mb-3">Personal CRM</h1>
           <p className="text-white/75 text-sm leading-relaxed">
-            Seus relacionamentos organizados em um único lugar. Contatos, agrupamentos, aniversários e compromissos — tudo sob controle.
+            Seus relacionamentos organizados em um único lugar. Contatos, grupos, aniversários e compromissos — tudo sob controle.
           </p>
 
           <div className="mt-10 space-y-4 text-left">
             {[
-              { emoji: '👥', text: 'Cadastro completo de contatos com agrupamentos' },
+              { emoji: '👥', text: 'Cadastro completo de contatos com grupos' },
               { emoji: '🎂', text: 'Lembretes de aniversários e datas importantes' },
               { emoji: '📅', text: 'Agenda de compromissos e celebrações' },
-              { emoji: '📊', text: 'Dashboard com visão geral dos relacionamentos' },
+              { emoji: '📊', text: 'Próximas datas e compromissos na tela inicial' },
             ].map(({ emoji, text }) => (
               <div key={text} className="flex items-center gap-3 bg-white/10 rounded-xl px-4 py-3">
                 <span className="text-xl">{emoji}</span>
@@ -84,7 +84,7 @@ export default function LoginPage() {
             <div className="w-8 h-8 rounded-lg bg-primary-500 flex items-center justify-center">
               <Contact2 size={16} className="text-white" />
             </div>
-            <span className="text-sm font-bold text-gray-900 dark:text-gray-100">Brian's CRM</span>
+            <span className="text-sm font-bold text-gray-900 dark:text-gray-100">Personal CRM</span>
           </div>
           <div className="hidden lg:block" />
 
