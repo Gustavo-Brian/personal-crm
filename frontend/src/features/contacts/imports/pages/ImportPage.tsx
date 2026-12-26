@@ -7,162 +7,66 @@ import {
   ChevronDown,
   ChevronUp,
   FileUp,
-  Linkedin,
   Loader2,
   Mail,
-  MessageCircle,
   Phone,
-  Plus,
   RefreshCw,
   Save,
   Search,
   Upload,
-  UserPlus,
-  Users,
 } from 'lucide-react'
-import { Button, EmptyState, Input, Spinner } from '../../../core/components/ui'
-import { contactsApi } from '../../contacts/api'
-import type { ContactRequest } from '../../contacts/types'
+import { Button, EmptyState, Input, Spinner } from '../../../../core/components/ui'
+import { contactsApi } from '../../api'
+import type { ContactRequest } from '../../types'
 import type { ExtractedContact, ImportSource, ImportStatus } from '../types'
-import { parseCSV } from '../parsers/csv'
-import { parseInstagram } from '../parsers/instagram'
-import { parseLinkedIn } from '../parsers/linkedin'
-import { createContact } from '../parsers/shared'
-import { parseTelegram } from '../parsers/telegram'
-import { parseVCF } from '../parsers/vcf'
-import { parseWhatsApp } from '../parsers/whatsapp'
+import { parseContactsFile } from '../parsers/file'
+import { Link } from 'react-router-dom'
 
-type ImportMode = 'agenda' | 'linkedin' | 'instagram' | 'conversation' | 'manual'
-
-type EditableTextField = 'firstName' | 'lastName' | 'nickname' | 'company' | 'profession' | 'instagram' | 'whatsapp' | 'linkedin' | 'telegram' | 'howWeMet'
-
-const MODES: {
-  id: ImportMode
-  label: string
-  hint: string
-  accepts: string
-  icon: React.ReactNode
-}[] = [
-  { id: 'agenda', label: 'Agenda', hint: '.vcf ou .csv', accepts: '.vcf,.csv', icon: <Users size={18} /> },
-  { id: 'linkedin', label: 'LinkedIn', hint: '.csv', accepts: '.csv', icon: <Linkedin size={18} /> },
-  { id: 'instagram', label: 'Instagram', hint: '.json', accepts: '.json', icon: <Search size={18} /> },
-  { id: 'conversation', label: 'Conversas', hint: '.txt ou .json', accepts: '.txt,.json', icon: <MessageCircle size={18} /> },
-  { id: 'manual', label: 'Manual', hint: 'entrada rápida', accepts: '', icon: <Plus size={18} /> },
-]
-
-const SOURCE_LABEL: Record<ImportSource, string> = {
-  vcf: 'vCard',
-  csv: 'CSV',
-  linkedin: 'LinkedIn',
-  instagram: 'Instagram',
-  whatsapp: 'WhatsApp',
-  telegram: 'Telegram',
-  manual: 'Manual',
-}
-
-const CONFIDENCE_CLASS = {
-  high: 'bg-green-500/15 text-green-500',
-  medium: 'bg-amber-500/15 text-amber-500',
-  low: 'bg-red-500/15 text-red-500',
-}
-
-function parseByMode(mode: ImportMode, fileName: string, text: string): ExtractedContact[] {
-  const extension = fileName.split('.').pop()?.toLowerCase()
-
-  if (mode === 'agenda') {
-    if (extension === 'vcf') return parseVCF(text)
-    if (extension === 'csv') return parseCSV(text)
-  }
-  if (mode === 'linkedin' && extension === 'csv') return parseLinkedIn(text)
-  if (mode === 'instagram' && extension === 'json') return parseInstagram(text)
-  if (mode === 'conversation') {
-    if (extension === 'json') return parseTelegram(text)
-    if (extension === 'txt') return parseWhatsApp(text)
-  }
-
-  throw new Error('Formato não compatível com a fonte selecionada.')
-}
+type EditableTextField = 'firstName' | 'lastName' | 'company' | 'profession' | 'instagram' | 'linkedin'
+const SOURCE_LABEL: Record<ImportSource, string> = { csv: 'CSV', vcf: 'vCard' }
 
 function contactDisplayName(contact: ExtractedContact) {
   return [contact.firstName, contact.lastName].filter(Boolean).join(' ')
 }
 
 function contactIdentity(contact: ExtractedContact) {
-  return contact.emails[0]?.email ?? contact.phones[0]?.phone ?? contact.instagram ?? contact.linkedin ?? contact.telegram ?? 'Sem contato direto'
+  return contact.emails[0]?.email ?? contact.phones[0]?.phone ?? contact.instagram ?? contact.linkedin ?? 'Sem contato direto'
 }
 
 function toContactRequest(contact: ExtractedContact): ContactRequest {
-  const notes = [
-    contact.howWeMet,
-    ...(contact.notes ?? []).map((note) => `Nota importada: ${note}`),
-    contact.interactionDates?.length ? `Interações importadas: ${contact.interactionDates.join(', ')}` : undefined,
-  ].filter(Boolean).join('\n\n')
-
   return {
     firstName: contact.firstName,
     lastName: contact.lastName,
-    nickname: contact.nickname,
+    birthdate: contact.birthdate,
     profession: contact.profession,
     company: contact.company,
     instagram: contact.instagram,
-    whatsapp: contact.whatsapp,
     linkedin: contact.linkedin,
-    telegram: contact.telegram,
-    howWeMet: notes || undefined,
     phones: contact.phones,
     emails: contact.emails,
   }
 }
 
-function ModeSelector({
-  mode,
-  onChange,
-}: {
-  mode: ImportMode
-  onChange: (mode: ImportMode) => void
-}) {
-  return (
-    <div className="grid grid-cols-2 lg:grid-cols-5 gap-2">
-      {MODES.map((option) => (
-        <button
-          key={option.id}
-          type="button"
-          onClick={() => onChange(option.id)}
-          className={clsx(
-            'rounded-xl border p-3 text-left transition-colors',
-            mode === option.id
-              ? 'border-primary-500 bg-primary-500/10 text-primary-500'
-              : 'border-light-border dark:border-dark-border text-gray-500 hover:text-gray-800 dark:hover:text-gray-200',
-          )}
-        >
-          <div className="flex items-center gap-2">
-            {option.icon}
-            <span className="text-sm font-semibold">{option.label}</span>
-          </div>
-          <p className="text-xs text-gray-400 mt-1">{option.hint}</p>
-        </button>
-      ))}
-    </div>
-  )
-}
-
 function DropZone({
-  mode,
   status,
   onFile,
 }: {
-  mode: ImportMode
   status: ImportStatus
   onFile: (file: File) => void
 }) {
   const inputRef = useRef<HTMLInputElement>(null)
-  const selectedMode = MODES.find((option) => option.id === mode)
   const [dragging, setDragging] = useState(false)
-
-  if (mode === 'manual') return null
 
   return (
     <div
+      role="button"
+      tabIndex={0}
+      onKeyDown={event => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault()
+          inputRef.current?.click()
+        }
+      }}
       onClick={() => inputRef.current?.click()}
       onDragOver={(event) => { event.preventDefault(); setDragging(true) }}
       onDragLeave={() => setDragging(false)}
@@ -185,11 +89,11 @@ function DropZone({
       <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">
         {status === 'parsing' ? 'Lendo arquivo' : 'Selecionar arquivo'}
       </p>
-      <p className="text-xs text-gray-400 mt-1">{selectedMode?.accepts}</p>
+      <p className="text-xs text-gray-400 mt-1">CSV ou vCard (.vcf)</p>
       <input
         ref={inputRef}
         type="file"
-        accept={selectedMode?.accepts}
+        accept=".csv,.vcf"
         className="hidden"
         onChange={(event) => {
           const file = event.target.files?.[0]
@@ -197,67 +101,6 @@ function DropZone({
           event.target.value = ''
         }}
       />
-    </div>
-  )
-}
-
-function ManualEntry({ onAdd }: { onAdd: (contact: ExtractedContact) => void }) {
-  const [form, setForm] = useState({
-    firstName: '',
-    lastName: '',
-    phone: '',
-    email: '',
-    company: '',
-    profession: '',
-    instagram: '',
-    howWeMet: '',
-  })
-
-  function update(field: keyof typeof form, value: string) {
-    setForm((current) => ({ ...current, [field]: value }))
-  }
-
-  function add() {
-    if (!form.firstName.trim()) return
-    onAdd(createContact({
-      source: 'manual',
-      firstName: form.firstName,
-      lastName: form.lastName,
-      phones: form.phone ? [{ phone: form.phone, type: 'PERSONAL' }] : [],
-      emails: form.email ? [{ email: form.email.toLowerCase(), type: 'PERSONAL' }] : [],
-      company: form.company,
-      profession: form.profession,
-      instagram: form.instagram,
-      howWeMet: form.howWeMet,
-      confidence: 'high',
-    }))
-    setForm({
-      firstName: '',
-      lastName: '',
-      phone: '',
-      email: '',
-      company: '',
-      profession: '',
-      instagram: '',
-      howWeMet: '',
-    })
-  }
-
-  return (
-    <div className="card p-4 space-y-3">
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <Input label="Nome" value={form.firstName} onChange={(event) => update('firstName', event.target.value)} />
-        <Input label="Sobrenome" value={form.lastName} onChange={(event) => update('lastName', event.target.value)} />
-        <Input label="Telefone" value={form.phone} onChange={(event) => update('phone', event.target.value)} />
-        <Input label="Email" value={form.email} onChange={(event) => update('email', event.target.value)} />
-        <Input label="Empresa" value={form.company} onChange={(event) => update('company', event.target.value)} />
-        <Input label="Profissão" value={form.profession} onChange={(event) => update('profession', event.target.value)} />
-        <Input label="Instagram" value={form.instagram} onChange={(event) => update('instagram', event.target.value)} />
-        <Input label="Contexto" value={form.howWeMet} onChange={(event) => update('howWeMet', event.target.value)} />
-      </div>
-      <Button icon={<UserPlus size={15} />} onClick={add} disabled={!form.firstName.trim()}>
-        Adicionar ao preview
-      </Button>
     </div>
   )
 }
@@ -295,21 +138,18 @@ function ContactCard({
 
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-sm font-bold text-gray-900 dark:text-gray-100 break-words">{contactDisplayName(contact)}</h3>
+            <h3 className="text-sm font-bold text-gray-900 dark:text-gray-100 min-w-0 break-words">{contactDisplayName(contact)}</h3>
             <span className="badge border-gray-200 dark:border-dark-border text-gray-500 dark:text-gray-400">
               {SOURCE_LABEL[contact.source]}
-            </span>
-            <span className={clsx('text-[11px] px-2 py-0.5 rounded-full font-semibold', CONFIDENCE_CLASS[contact.confidence])}>
-              {contact.confidence === 'high' ? 'Alta' : contact.confidence === 'medium' ? 'Média' : 'Baixa'}
             </span>
             {saved && <span className="text-xs text-green-500 flex items-center gap-1"><CheckCircle2 size={13} /> Salvo</span>}
           </div>
           <div className="flex flex-wrap gap-x-3 gap-y-1 mt-2 text-xs text-gray-400">
+            {contact.birthdate && <span>Nascimento · {contact.birthdate}</span>}
             {contact.phones[0] && <span className="flex items-center gap-1"><Phone size={11} />{contact.phones[0].phone}</span>}
             {contact.emails[0] && <span className="flex items-center gap-1"><Mail size={11} />{contact.emails[0].email}</span>}
             {!contact.phones[0] && !contact.emails[0] && <span>{contactIdentity(contact)}</span>}
           </div>
-          {contact.howWeMet && <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">{contact.howWeMet}</p>}
         </div>
 
         <button
@@ -329,12 +169,7 @@ function ContactCard({
           <Input label="Empresa" value={contact.company ?? ''} onChange={(event) => onChange('company', event.target.value)} />
           <Input label="Profissão" value={contact.profession ?? ''} onChange={(event) => onChange('profession', event.target.value)} />
           <Input label="Instagram" value={contact.instagram ?? ''} onChange={(event) => onChange('instagram', event.target.value)} />
-          <Input label="WhatsApp" value={contact.whatsapp ?? ''} onChange={(event) => onChange('whatsapp', event.target.value)} />
           <Input label="LinkedIn" value={contact.linkedin ?? ''} onChange={(event) => onChange('linkedin', event.target.value)} />
-          <Input label="Telegram" value={contact.telegram ?? ''} onChange={(event) => onChange('telegram', event.target.value)} />
-          <div className="sm:col-span-2">
-            <Input label="Contexto" value={contact.howWeMet ?? ''} onChange={(event) => onChange('howWeMet', event.target.value)} />
-          </div>
         </div>
       )}
     </article>
@@ -342,7 +177,6 @@ function ContactCard({
 }
 
 export default function ImportPage() {
-  const [mode, setMode] = useState<ImportMode>('agenda')
   const [status, setStatus] = useState<ImportStatus>('idle')
   const [contacts, setContacts] = useState<ExtractedContact[]>([])
   const [savedIds, setSavedIds] = useState<Set<string>>(new Set())
@@ -360,7 +194,6 @@ export default function ImportPage() {
         contactIdentity(contact),
         contact.company,
         contact.profession,
-        contact.howWeMet,
       ]
         .filter(Boolean)
         .some((value) => value!.toLowerCase().includes(normalized)),
@@ -379,11 +212,6 @@ export default function ImportPage() {
     setQuery('')
   }
 
-  function changeMode(nextMode: ImportMode) {
-    setMode(nextMode)
-    reset()
-  }
-
   async function processFile(file: File) {
     setStatus('parsing')
     setError('')
@@ -393,7 +221,7 @@ export default function ImportPage() {
 
     try {
       const text = await file.text()
-      const parsed = parseByMode(mode, file.name, text)
+      const parsed = parseContactsFile(file.name, text)
       if (parsed.length === 0) throw new Error('Nenhum contato foi encontrado no arquivo.')
       setContacts(parsed)
       setStatus('preview')
@@ -401,11 +229,6 @@ export default function ImportPage() {
       setError(currentError instanceof Error ? currentError.message : 'Erro ao processar arquivo.')
       setStatus('error')
     }
-  }
-
-  function addManualContact(contact: ExtractedContact) {
-    setContacts((current) => [...current, contact])
-    setStatus('preview')
   }
 
   function toggleContact(id: string) {
@@ -435,6 +258,7 @@ export default function ImportPage() {
   async function saveSelected() {
     const selected = contacts.filter((contact) => contact.selected && !savedIds.has(contact.id))
     if (selected.length === 0) return
+    setError('')
     setSaving(true)
     try {
       for (const contact of selected) {
@@ -442,6 +266,9 @@ export default function ImportPage() {
         setSavedIds((current) => new Set([...current, contact.id]))
       }
       setStatus('done')
+    } catch {
+      setStatus('preview')
+      setError('Envio interrompido. Confira os contatos já cadastrados antes de tentar novamente.')
     } finally {
       setSaving(false)
     }
@@ -451,8 +278,9 @@ export default function ImportPage() {
     <div className="space-y-5 animate-fade-in">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
+          <Link className="text-sm text-primary-500" to="/contacts">← Contatos</Link>
           <h1 className="text-lg font-bold text-gray-900 dark:text-gray-100">Importar contatos</h1>
-          <p className="text-xs text-gray-400 mt-0.5">Traga contatos de arquivos, redes sociais e conversas exportadas.</p>
+          <p className="text-xs text-gray-400 mt-0.5">Escolha uma agenda e confira as pessoas selecionadas antes de salvar.</p>
         </div>
         {(contacts.length > 0 || status !== 'idle') && (
           <Button variant="secondary" size="sm" icon={<RefreshCw size={14} />} onClick={reset}>
@@ -461,13 +289,7 @@ export default function ImportPage() {
         )}
       </div>
 
-      <ModeSelector mode={mode} onChange={changeMode} />
-
-      {mode === 'manual' ? (
-        <ManualEntry onAdd={addManualContact} />
-      ) : (
-        <DropZone mode={mode} status={status} onFile={processFile} />
-      )}
+      <DropZone status={status} onFile={processFile} />
 
       {status === 'error' && (
         <EmptyState
@@ -506,23 +328,24 @@ export default function ImportPage() {
             </div>
             <Input
               icon={<Search size={15} />}
-              placeholder="Buscar no preview"
+              placeholder="Buscar na prévia"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
             />
           </div>
 
+          {error && <p role="alert" className="text-sm text-danger-500">{error}</p>}
           {status === 'done' && selectedCount === 0 && (
             <div className="card p-4 flex items-center gap-3 text-sm text-green-500">
               <CheckCircle2 size={18} />
-              <span>Contatos importados com sucesso.</span>
+              <span>Seleção salva.</span>
             </div>
           )}
 
           {visibleContacts.length === 0 ? (
             <EmptyState
               icon={<Search size={36} />}
-              title="Nenhum contato no preview"
+              title="Nenhum contato na prévia"
               description="A busca atual não encontrou resultados."
             />
           ) : (

@@ -114,6 +114,7 @@ export default function ContactsPage() {
           </p>
         </div>
         <div className="flex items-center gap-2">
+          <Link to="/contacts/import" className="btn-secondary text-xs px-3 py-2">Importar</Link>
           <Link to="/contacts/new">
             <Button icon={<Plus size={14} />} size="sm">Novo</Button>
           </Link>

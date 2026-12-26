@@ -1,4 +1,4 @@
-import type { ExtractedContact, ImportSource } from '../types'
+import type { ExtractedContact } from '../types'
 import {
   clean,
   createContact,
@@ -23,11 +23,16 @@ function value(row: Record<string, string>, headers: string[]) {
   return headers.map((header) => row[header]).find((item) => clean(item))
 }
 
-export function parseCSV(text: string, source: ImportSource = 'csv'): ExtractedContact[] {
+export function parseCSV(text: string): ExtractedContact[] {
   const rows = parseCsvRows(text)
   if (rows.length < 2) return []
 
   const headers = rows[0].map(normalizeHeader)
+  const identity = [...FIRST_NAME_HEADERS, ...LAST_NAME_HEADERS, ...FULL_NAME_HEADERS,
+    ...PHONE_HEADERS, ...EMAIL_HEADERS, ...LINKEDIN_HEADERS, ...INSTAGRAM_HEADERS]
+  if (!headers.some(header => identity.includes(header))) {
+    throw new Error('CSV sem coluna de nome ou contato reconhecida.')
+  }
   const contacts = rows.slice(1).map((row) => {
     const record = Object.fromEntries(headers.map((header, index) => [header, row[index] ?? '']))
     const firstName = value(record, FIRST_NAME_HEADERS)
@@ -37,7 +42,7 @@ export function parseCSV(text: string, source: ImportSource = 'csv'): ExtractedC
     const email = normalizeEmail(value(record, EMAIL_HEADERS))
 
     return createContact({
-      source,
+      source: 'csv',
       firstName,
       lastName,
       fullName,
@@ -47,7 +52,6 @@ export function parseCSV(text: string, source: ImportSource = 'csv'): ExtractedC
       profession: value(record, PROFESSION_HEADERS),
       instagram: value(record, INSTAGRAM_HEADERS),
       linkedin: value(record, LINKEDIN_HEADERS),
-      confidence: phone || email ? 'high' : 'medium',
     })
   })
 
