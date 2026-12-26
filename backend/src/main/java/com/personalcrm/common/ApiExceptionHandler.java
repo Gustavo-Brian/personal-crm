@@ -23,6 +23,22 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 @RestControllerAdvice
 public class ApiExceptionHandler {
 
+    @ExceptionHandler({org.springframework.dao.OptimisticLockingFailureException.class,
+            org.springframework.dao.DataIntegrityViolationException.class,
+            org.springframework.dao.PessimisticLockingFailureException.class,
+            jakarta.persistence.OptimisticLockException.class})
+    @ResponseStatus(HttpStatus.CONFLICT)
+    public ApiError handleConflict() {
+        return ApiError.of("Write conflict. Reload and review the current data.");
+    }
+
+    @ExceptionHandler({org.springframework.http.converter.HttpMessageNotReadableException.class,
+            org.springframework.web.method.annotation.HandlerMethodValidationException.class})
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public ApiError handleMalformedRequest() {
+        return ApiError.of("Invalid request");
+    }
+
     @ExceptionHandler(DuplicateEmailException.class)
     @ResponseStatus(HttpStatus.CONFLICT)
     public ApiError handleDuplicateEmail(DuplicateEmailException exception) {
@@ -36,7 +52,7 @@ public class ApiExceptionHandler {
     }
 
     @ExceptionHandler(InvalidCurrentPasswordException.class)
-    @ResponseStatus(HttpStatus.UNAUTHORIZED)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
     public ApiError handleInvalidCurrentPassword(InvalidCurrentPasswordException exception) {
         return ApiError.of(exception.getMessage());
     }

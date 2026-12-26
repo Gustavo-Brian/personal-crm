@@ -85,7 +85,7 @@ class AuthControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(duplicateRequest))
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.message").value("Email already registered: duplicate@example.com"));
+                .andExpect(jsonPath("$.message").value("Email already registered"));
 
         assertThat(userRepository.count()).isEqualTo(1);
     }
@@ -247,7 +247,7 @@ class AuthControllerTest {
                                   "newPassword": "new-password123"
                                 }
                                 """))
-                .andExpect(status().isUnauthorized())
+                .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("Current password is invalid"));
 
         assertThat(userRepository.findByEmail("protected@example.com")).isPresent();
@@ -275,7 +275,7 @@ class AuthControllerTest {
                                 }
                                 """))
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.message").value("Email already registered: existing@example.com"));
+                .andExpect(jsonPath("$.message").value("Email already registered"));
 
         User owner = userRepository.findByEmail("owner@example.com").orElseThrow();
         assertThat(owner.getName()).isEqualTo("Owner User");

@@ -20,7 +20,6 @@ import java.time.LocalDateTime;
 import java.time.Year;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Locale;
 import java.util.stream.Stream;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
@@ -61,8 +60,8 @@ public class DashboardService {
     }
 
     @Transactional(readOnly = true)
-    public DashboardSummaryResponse getSummary(String authenticatedEmail, Integer limit) {
-        User owner = findAuthenticatedUser(authenticatedEmail);
+    public DashboardSummaryResponse getSummary(String authenticatedId, Integer limit) {
+        User owner = findAuthenticatedUser(authenticatedId);
         int resolvedLimit = resolveLimit(limit);
         LocalDate today = LocalDate.now(clock);
         LocalDateTime now = LocalDateTime.now(clock);
@@ -92,8 +91,8 @@ public class DashboardService {
     }
 
     @Transactional(readOnly = true)
-    public List<DashboardUpcomingEventResponse> getImportantDates(String authenticatedEmail) {
-        User owner = findAuthenticatedUser(authenticatedEmail);
+    public List<DashboardUpcomingEventResponse> getImportantDates(String authenticatedId) {
+        User owner = findAuthenticatedUser(authenticatedId);
         // The agenda needs all personal dates, independent of the mixed summary limit.
         return upcomingImportantDates(owner.getId(), LocalDate.now(clock))
                 .sorted(Comparator.comparing(DashboardUpcomingEventResponse::eventDate)
@@ -209,12 +208,9 @@ public class DashboardService {
         return Math.max(1, Math.min(limit, MAX_LIMIT));
     }
 
-    private User findAuthenticatedUser(String authenticatedEmail) {
-        return userRepository.findByEmail(normalizeEmail(authenticatedEmail))
+    private User findAuthenticatedUser(String authenticatedId) {
+        return userRepository.findById(Long.valueOf(authenticatedId))
                 .orElseThrow(() -> new UsernameNotFoundException("User not found"));
     }
 
-    private String normalizeEmail(String email) {
-        return email.trim().toLowerCase(Locale.ROOT);
-    }
 }

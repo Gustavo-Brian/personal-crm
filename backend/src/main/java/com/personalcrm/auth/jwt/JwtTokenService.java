@@ -40,9 +40,8 @@ public class JwtTokenService {
                 .issuer(issuer)
                 .issuedAt(now)
                 .expiresAt(now.plus(expiration))
-                .subject(user.getEmail())
-                .claim("userId", user.getId())
-                .claim("name", user.getName())
+                .subject(user.getId().toString())
+                .claim("session", user.getSessionVersion())
                 .build();
         JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();
 
@@ -51,7 +50,7 @@ public class JwtTokenService {
 
     public boolean isValid(String token) {
         try {
-            jwtDecoder.decode(token);
+            decode(token);
             return true;
         } catch (JwtException exception) {
             return false;
@@ -63,18 +62,21 @@ public class JwtTokenService {
     }
 
     public Long getUserId(String token) {
-        Object userId = decode(token).getClaims().get("userId");
-        if (userId instanceof Number number) {
-            return number.longValue();
-        }
-        return Long.valueOf(userId.toString());
+        return Long.valueOf(decode(token).getSubject());
     }
 
     public Instant getExpiresAt(String token) {
         return decode(token).getExpiresAt();
     }
 
-    private Jwt decode(String token) {
-        return jwtDecoder.decode(token);
+    Jwt decode(String token) {
+        Jwt jwt = jwtDecoder.decode(token);
+        if (!issuer.equals(jwt.getClaimAsString("iss")) || jwt.getExpiresAt() == null
+                || !jwt.getExpiresAt().isAfter(Instant.now())
+                || !(jwt.getClaims().get("session") instanceof Number)
+                || jwt.getSubject() == null) {
+            throw new JwtException("Invalid session");
+        }
+        return jwt;
     }
 }

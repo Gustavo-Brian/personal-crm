@@ -7,10 +7,11 @@ public record AuthenticatedUserResponse(
         String name,
         String email,
         String token,
+        java.time.Instant expiresAt,
         String tokenType
 ) {
 
-    public static AuthenticatedUserResponse from(User user, String token) {
-        return new AuthenticatedUserResponse(user.getId(), user.getName(), user.getEmail(), token, "Bearer");
+    public static AuthenticatedUserResponse from(User user, String token, java.time.Instant expiresAt) {
+        return new AuthenticatedUserResponse(user.getId(), user.getName(), user.getEmail(), token, expiresAt, "Bearer");
     }
 }

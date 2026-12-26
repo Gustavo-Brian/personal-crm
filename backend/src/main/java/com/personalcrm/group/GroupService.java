@@ -33,8 +33,8 @@ public class GroupService {
     }
 
     @Transactional(readOnly = true)
-    public List<GroupResponse> listGroups(String authenticatedEmail) {
-        User owner = findAuthenticatedUser(authenticatedEmail);
+    public List<GroupResponse> listGroups(String authenticatedId) {
+        User owner = findAuthenticatedUser(authenticatedId);
 
         return groupRepository.findByOwnerIdOrderByNameAsc(owner.getId())
                 .stream()
@@ -43,8 +43,8 @@ public class GroupService {
     }
 
     @Transactional
-    public GroupResponse createGroup(String authenticatedEmail, GroupRequest request) {
-        User owner = findAuthenticatedUser(authenticatedEmail);
+    public GroupResponse createGroup(String authenticatedId, GroupRequest request) {
+        User owner = findAuthenticatedUser(authenticatedId);
         ContactGroup group = new ContactGroup(
                 owner,
                 normalizeRequired(request.name()),
@@ -56,16 +56,16 @@ public class GroupService {
     }
 
     @Transactional(readOnly = true)
-    public GroupResponse getGroup(String authenticatedEmail, Long groupId) {
-        User owner = findAuthenticatedUser(authenticatedEmail);
+    public GroupResponse getGroup(String authenticatedId, Long groupId) {
+        User owner = findAuthenticatedUser(authenticatedId);
         ContactGroup group = findOwnedGroup(groupId, owner.getId());
 
         return GroupResponse.from(group);
     }
 
     @Transactional
-    public GroupResponse updateGroup(String authenticatedEmail, Long groupId, GroupRequest request) {
-        User owner = findAuthenticatedUser(authenticatedEmail);
+    public GroupResponse updateGroup(String authenticatedId, Long groupId, GroupRequest request) {
+        User owner = findAuthenticatedUser(authenticatedId);
         ContactGroup group = findOwnedGroup(groupId, owner.getId());
         group.updateDetails(
                 normalizeRequired(request.name()),
@@ -77,16 +77,16 @@ public class GroupService {
     }
 
     @Transactional
-    public void deleteGroup(String authenticatedEmail, Long groupId) {
-        User owner = findAuthenticatedUser(authenticatedEmail);
+    public void deleteGroup(String authenticatedId, Long groupId) {
+        User owner = findAuthenticatedUser(authenticatedId);
         ContactGroup group = findOwnedGroup(groupId, owner.getId());
 
         groupRepository.delete(group);
     }
 
     @Transactional(readOnly = true)
-    public List<ContactResponse> listGroupContacts(String authenticatedEmail, Long groupId) {
-        User owner = findAuthenticatedUser(authenticatedEmail);
+    public List<ContactResponse> listGroupContacts(String authenticatedId, Long groupId) {
+        User owner = findAuthenticatedUser(authenticatedId);
         findOwnedGroup(groupId, owner.getId());
 
         return membershipRepository.findByGroupIdAndGroupOwnerIdAndContactOwnerIdOrderByContactNameAsc(
@@ -101,8 +101,8 @@ public class GroupService {
     }
 
     @Transactional
-    public ContactResponse addContactToGroup(String authenticatedEmail, Long groupId, Long contactId) {
-        User owner = findAuthenticatedUser(authenticatedEmail);
+    public ContactResponse addContactToGroup(String authenticatedId, Long groupId, Long contactId) {
+        User owner = findAuthenticatedUser(authenticatedId);
         ContactGroup group = findOwnedGroup(groupId, owner.getId());
         Contact contact = findOwnedContact(contactId, owner.getId());
 
@@ -114,8 +114,8 @@ public class GroupService {
     }
 
     @Transactional
-    public void removeContactFromGroup(String authenticatedEmail, Long groupId, Long contactId) {
-        User owner = findAuthenticatedUser(authenticatedEmail);
+    public void removeContactFromGroup(String authenticatedId, Long groupId, Long contactId) {
+        User owner = findAuthenticatedUser(authenticatedId);
         ContactGroup group = findOwnedGroup(groupId, owner.getId());
         Contact contact = findOwnedContact(contactId, owner.getId());
 
@@ -123,8 +123,8 @@ public class GroupService {
                 .ifPresent(membershipRepository::delete);
     }
 
-    private User findAuthenticatedUser(String authenticatedEmail) {
-        return userRepository.findByEmail(normalizeEmail(authenticatedEmail))
+    private User findAuthenticatedUser(String authenticatedId) {
+        return userRepository.findById(Long.valueOf(authenticatedId))
                 .orElseThrow(() -> new UsernameNotFoundException("User not found"));
     }
 
@@ -138,9 +138,6 @@ public class GroupService {
                 .orElseThrow(() -> new ContactNotFoundException(contactId));
     }
 
-    private String normalizeEmail(String email) {
-        return email.trim().toLowerCase(Locale.ROOT);
-    }
 
     private String normalizeRequired(String value) {
         return value.trim();

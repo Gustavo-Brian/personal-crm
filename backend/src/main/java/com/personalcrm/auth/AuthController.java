@@ -1,7 +1,8 @@
 package com.personalcrm.auth;
 
 import jakarta.validation.Valid;
-import java.security.Principal;
+import com.personalcrm.auth.jwt.Session;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -39,11 +40,17 @@ public class AuthController {
         return userLoginService.login(request);
     }
 
+    @PostMapping("/logout")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void logout(@AuthenticationPrincipal Session session) {
+        userCredentialsService.logout(session);
+    }
+
     @PutMapping("/credentials")
     public AuthenticatedUserResponse updateCredentials(
-            Principal principal,
+            @AuthenticationPrincipal Session session,
             @Valid @RequestBody UpdateCredentialsRequest request
     ) {
-        return userCredentialsService.updateCredentials(principal.getName(), request);
+        return userCredentialsService.updateCredentials(session, request);
     }
 }

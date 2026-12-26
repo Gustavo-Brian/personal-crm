@@ -1,5 +1,5 @@
+import { failureMessage } from '../../../core/api/client'
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { LogOut, Sun, Moon, Save, Eye, EyeOff, CheckCircle, AlertCircle, User, Lock, ShieldCheck } from 'lucide-react'
 import { authApi as userApi } from '../api'
 import { useTheme } from '../../../core/hooks/useTheme'
@@ -41,7 +41,6 @@ function PasswordInput({
 type Section = 'profile' | 'password'
 
 export default function CredentialsPage() {
-  const navigate = useNavigate()
   const { user, saveSession, logout } = useAuth()
   const { theme, toggle } = useTheme()
 
@@ -83,7 +82,7 @@ export default function CredentialsPage() {
       setSuccess('Dados atualizados com sucesso!')
       setConfirmIdentity('')
     } catch (e: any) {
-      setError(e?.response?.data?.message ?? 'Senha incorreta ou erro ao salvar.')
+      setError(e?.response?.status === 400 ? 'Confira os dados e a senha atual.' : e?.response?.status === 409 ? 'E-mail indisponível ou dados alterados. Recarregue a página.' : failureMessage(e))
     } finally { setSaving(false) }
   }
 
@@ -103,7 +102,7 @@ export default function CredentialsPage() {
       setSuccess('Senha alterada com sucesso!')
       setCurrentPwd(''); setNewPwd(''); setConfirmPwd('')
     } catch (e: any) {
-      setError(e?.response?.data?.message ?? 'Senha atual incorreta.')
+      setError(e?.response?.status === 400 ? 'Confira os dados e a senha atual.' : e?.response?.status === 409 ? 'E-mail indisponível ou dados alterados. Recarregue a página.' : failureMessage(e))
     } finally { setSaving(false) }
   }
 
@@ -288,8 +287,8 @@ export default function CredentialsPage() {
           </div>
         </div>
       )}
-      <button className="btn-danger" onClick={() => { logout(); navigate('/login') }}>
-        <LogOut size={16} />Sair da conta
+      <button className="btn-danger" onClick={logout}>
+        <LogOut size={16} />Sair de todas as sessões
       </button>
     </div>
   )

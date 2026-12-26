@@ -1,3 +1,5 @@
+import axios from 'axios'
+import { failureMessage } from '../../../core/api/client'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../hooks'
@@ -11,7 +13,9 @@ export default function LoginPage() {
   const [password, setPassword] = useState('')
   const [showPwd, setShowPwd] = useState(false)
   const [loading, setLoading] = useState(false)
-  const [error, setError] = useState('')
+  const [error, setError] = useState(location.search === '?expired'
+    ? 'Sessão expirada. Entre novamente.'
+    : location.search === '?localLogout' ? 'Saída local. Não foi possível confirmar o encerramento das outras sessões.' : '')
   const { login, register } = useAuth()
   const { theme, toggle } = useTheme()
   const navigate = useNavigate()
@@ -28,8 +32,9 @@ export default function LoginPage() {
         await register(name, email, password)
       }
       navigate('/dashboard')
-    } catch {
-      setError(mode === 'login' ? 'Email ou senha incorretos.' : 'Erro ao criar conta. Tente outro email.')
+    } catch (e) {
+      setError(axios.isAxiosError(e) && (!e.response || e.response.status >= 500)
+        ? failureMessage(e) : mode === 'login' ? 'Email ou senha incorretos.' : 'Erro ao criar conta. Tente outro email.')
     } finally {
       setLoading(false)
     }

@@ -21,4 +21,9 @@ public record UpdateCredentialsRequest(
         @Size(min = 8, max = 72, message = "New password must have between 8 and 72 characters")
         String newPassword
 ) {
+    @jakarta.validation.constraints.AssertTrue(message = "Password must fit in 72 UTF-8 bytes and not be blank")
+    public boolean isPasswordSupported() {
+        return newPassword == null || (!newPassword.isBlank()
+                && newPassword.getBytes(java.nio.charset.StandardCharsets.UTF_8).length <= 72);
+    }
 }

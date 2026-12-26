@@ -7,9 +7,12 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.core.userdetails.UserDetailsService;
-import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import com.personalcrm.user.User;
+import com.personalcrm.user.UserRepository;
+import java.util.List;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtException;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -21,11 +24,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private static final String BEARER_PREFIX = "Bearer ";
 
     private final JwtTokenService jwtTokenService;
-    private final UserDetailsService userDetailsService;
+    private final UserRepository users;
 
-    public JwtAuthenticationFilter(JwtTokenService jwtTokenService, UserDetailsService userDetailsService) {
+    public JwtAuthenticationFilter(JwtTokenService jwtTokenService, UserRepository users) {
         this.jwtTokenService = jwtTokenService;
-        this.userDetailsService = userDetailsService;
+        this.users = users;
     }
 
     @Override
@@ -44,24 +47,21 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     }
 
     private void authenticateFromToken(HttpServletRequest request, String token) {
-        if (!jwtTokenService.isValid(token)) {
-            return;
-        }
-
-        String email = jwtTokenService.getSubject(token);
-        UserDetails userDetails;
+        Jwt jwt;
+        Long id;
         try {
-            userDetails = userDetailsService.loadUserByUsername(email);
-        } catch (UsernameNotFoundException exception) {
-            SecurityContextHolder.clearContext();
+            jwt = jwtTokenService.decode(token);
+            id = Long.valueOf(jwt.getSubject());
+        } catch (JwtException | IllegalArgumentException invalidToken) {
             return;
         }
-
-        UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
-                userDetails,
-                null,
-                userDetails.getAuthorities()
-        );
+        User user = users.findById(id).orElse(null);
+        long version = ((Number) jwt.getClaims().get("session")).longValue();
+        if (user == null || user.getSessionVersion() != version) {
+            return;
+        }
+        var authentication = new UsernamePasswordAuthenticationToken(
+                new Session(id, version), null, List.of(new SimpleGrantedAuthority("ROLE_USER")));
         authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
         SecurityContextHolder.getContext().setAuthentication(authentication);
     }

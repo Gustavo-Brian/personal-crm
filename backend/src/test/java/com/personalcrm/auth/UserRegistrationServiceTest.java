@@ -64,7 +64,7 @@ class UserRegistrationServiceTest {
 
         assertThatThrownBy(() -> userRegistrationService.register(duplicateRequest))
                 .isInstanceOf(DuplicateEmailException.class)
-                .hasMessage("Email already registered: duplicate@example.com");
+                .hasMessage("Email already registered");
         assertThat(userRepository.count()).isEqualTo(1);
     }
 }

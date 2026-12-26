@@ -27,8 +27,8 @@ public class ContactService {
     }
 
     @Transactional(readOnly = true)
-    public List<ContactResponse> listContacts(String authenticatedEmail) {
-        User owner = findAuthenticatedUser(authenticatedEmail);
+    public List<ContactResponse> listContacts(String authenticatedId) {
+        User owner = findAuthenticatedUser(authenticatedId);
 
         return contactRepository.findByOwnerIdOrderByNameAsc(owner.getId())
                 .stream()
@@ -37,8 +37,8 @@ public class ContactService {
     }
 
     @Transactional
-    public ContactResponse createContact(String authenticatedEmail, ContactRequest request) {
-        User owner = findAuthenticatedUser(authenticatedEmail);
+    public ContactResponse createContact(String authenticatedId, ContactRequest request) {
+        User owner = findAuthenticatedUser(authenticatedId);
         Contact contact = new Contact(
                 owner,
                 normalizeRequired(request.name()),
@@ -68,16 +68,16 @@ public class ContactService {
     }
 
     @Transactional(readOnly = true)
-    public ContactResponse getContact(String authenticatedEmail, Long contactId) {
-        User owner = findAuthenticatedUser(authenticatedEmail);
+    public ContactResponse getContact(String authenticatedId, Long contactId) {
+        User owner = findAuthenticatedUser(authenticatedId);
         Contact contact = findOwnedContact(contactId, owner.getId());
 
         return ContactResponse.from(contact);
     }
 
     @Transactional
-    public ContactResponse updateContact(String authenticatedEmail, Long contactId, ContactRequest request) {
-        User owner = findAuthenticatedUser(authenticatedEmail);
+    public ContactResponse updateContact(String authenticatedId, Long contactId, ContactRequest request) {
+        User owner = findAuthenticatedUser(authenticatedId);
         Contact contact = findOwnedContact(contactId, owner.getId());
         contact.updateDetails(
                 normalizeRequired(request.name()),
@@ -105,15 +105,15 @@ public class ContactService {
     }
 
     @Transactional
-    public void deleteContact(String authenticatedEmail, Long contactId) {
-        User owner = findAuthenticatedUser(authenticatedEmail);
+    public void deleteContact(String authenticatedId, Long contactId) {
+        User owner = findAuthenticatedUser(authenticatedId);
         Contact contact = findOwnedContact(contactId, owner.getId());
 
         contactRepository.delete(contact);
     }
 
-    private User findAuthenticatedUser(String authenticatedEmail) {
-        return userRepository.findByEmail(normalizeEmail(authenticatedEmail))
+    private User findAuthenticatedUser(String authenticatedId) {
+        return userRepository.findById(Long.valueOf(authenticatedId))
                 .orElseThrow(() -> new UsernameNotFoundException("User not found"));
     }
 
@@ -122,9 +122,6 @@ public class ContactService {
                 .orElseThrow(() -> new ContactNotFoundException(contactId));
     }
 
-    private String normalizeEmail(String email) {
-        return email.trim().toLowerCase(Locale.ROOT);
-    }
 
     private String normalizeRequired(String value) {
         return value.trim();

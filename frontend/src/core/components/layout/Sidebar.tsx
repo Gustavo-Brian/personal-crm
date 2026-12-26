@@ -1,4 +1,4 @@
-import { NavLink, useNavigate } from 'react-router-dom'
+import { NavLink } from 'react-router-dom'
 import { LogOut, Contact2 } from 'lucide-react'
 import { useAuth } from '../../../features/auth/hooks'
 import { FEATURES } from '../../registry/features'
@@ -6,7 +6,6 @@ import clsx from 'clsx'
 
 export function Sidebar() {
   const { user, logout } = useAuth()
-  const navigate = useNavigate()
 
   return (
     <aside className="sidebar w-60 h-screen flex flex-col flex-shrink-0">
@@ -34,9 +33,9 @@ export function Sidebar() {
 
       <div className="px-3 py-3 border-t border-light-border dark:border-dark-border">
         <p className="truncate px-3 py-2 text-sm font-semibold">{user?.name}</p>
-        <button onClick={() => { logout(); navigate('/login') }}
+        <button onClick={logout}
           className="nav-item w-full text-danger-500 dark:text-danger-400">
-          <LogOut size={16} />Sair
+          <LogOut size={16} />Sair de todas as sessões
         </button>
       </div>
     </aside>
