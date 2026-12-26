@@ -16,10 +16,12 @@ import {
   Upload,
 } from 'lucide-react'
 import { Button, EmptyState, Input, Spinner } from '../../../../core/components/ui'
-import { contactsApi } from '../../api'
+import axios from 'axios'
+import api from '../../../../core/api/client'
+import { toBackendContactPayload } from '../../api'
 import type { ContactRequest } from '../../types'
 import type { ExtractedContact, ImportSource, ImportStatus } from '../types'
-import { parseContactsFile } from '../parsers/file'
+import { readImport } from '../parsers/file'
 import { Link } from 'react-router-dom'
 
 type EditableTextField = 'firstName' | 'lastName' | 'company' | 'profession' | 'instagram' | 'linkedin'
@@ -124,7 +126,7 @@ function ContactCard({
         <button
           type="button"
           onClick={onToggle}
-          disabled={saved}
+          disabled={saved || !!contact.rejection}
           className={clsx(
             'w-6 h-6 rounded-lg border-2 flex items-center justify-center shrink-0 mt-0.5 transition-colors',
             contact.selected || saved
@@ -142,7 +144,8 @@ function ContactCard({
             <span className="badge border-gray-200 dark:border-dark-border text-gray-500 dark:text-gray-400">
               {SOURCE_LABEL[contact.source]}
             </span>
-            {saved && <span className="text-xs text-green-500 flex items-center gap-1"><CheckCircle2 size={13} /> Salvo</span>}
+            {contact.rejection && <span className="text-xs text-danger-500">Rejeitado · {contact.rejection}</span>}
+            {saved && <span className="text-xs text-green-500 flex items-center gap-1"><CheckCircle2 size={13} /> Importação confirmada</span>}
           </div>
           <div className="flex flex-wrap gap-x-3 gap-y-1 mt-2 text-xs text-gray-400">
             {contact.birthdate && <span>Nascimento · {contact.birthdate}</span>}
@@ -162,7 +165,7 @@ function ContactCard({
         </button>
       </div>
 
-      {expanded && !saved && (
+      {expanded && !saved && !contact.rejection && (
         <div className="border-t border-light-border dark:border-dark-border p-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
           <Input label="Nome" value={contact.firstName} onChange={(event) => onChange('firstName', event.target.value)} />
           <Input label="Sobrenome" value={contact.lastName ?? ''} onChange={(event) => onChange('lastName', event.target.value)} />
@@ -180,6 +183,7 @@ export default function ImportPage() {
   const [status, setStatus] = useState<ImportStatus>('idle')
   const [contacts, setContacts] = useState<ExtractedContact[]>([])
   const [savedIds, setSavedIds] = useState<Set<string>>(new Set())
+  const [fileKey, setFileKey] = useState('')
   const [fileName, setFileName] = useState('')
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
@@ -200,8 +204,10 @@ export default function ImportPage() {
     )
   }, [contacts, query])
 
-  const selectedCount = contacts.filter((contact) => contact.selected && !savedIds.has(contact.id)).length
-  const allSelectableSelected = contacts.filter((contact) => !savedIds.has(contact.id)).every((contact) => contact.selected)
+  const rejected = contacts.filter(c => c.rejection).length
+  const pending = contacts.length - rejected - savedIds.size
+  const selectedCount = contacts.filter((contact) => contact.selected && !contact.rejection && !savedIds.has(contact.id)).length
+  const allSelectableSelected = contacts.filter((contact) => !contact.rejection && !savedIds.has(contact.id)).every((contact) => contact.selected)
 
   function reset() {
     setStatus('idle')
@@ -220,13 +226,15 @@ export default function ImportPage() {
     setSavedIds(new Set())
 
     try {
-      const text = await file.text()
-      const parsed = parseContactsFile(file.name, text)
-      if (parsed.length === 0) throw new Error('Nenhum contato foi encontrado no arquivo.')
-      setContacts(parsed)
+      const { key, contacts: parsed } = await readImport(file)
+      const { data } = await api.get<number[]>('/contact-imports/' + key)
+      setFileKey(key)
+      setSavedIds(new Set(data.map(String)))
+      setContacts(parsed.map(c => ({ ...c, selected: !c.rejection && !data.length })))
       setStatus('preview')
     } catch (currentError) {
-      setError(currentError instanceof Error ? currentError.message : 'Erro ao processar arquivo.')
+      setError(axios.isAxiosError(currentError) ? 'Não foi possível verificar os registros salvos. Selecione o arquivo novamente.'
+        : currentError instanceof Error ? currentError.message : 'Erro ao processar arquivo.')
       setStatus('error')
     }
   }
@@ -250,25 +258,32 @@ export default function ImportPage() {
   function toggleAll() {
     setContacts((current) =>
       current.map((contact) =>
-        savedIds.has(contact.id) ? contact : { ...contact, selected: !allSelectableSelected },
+        savedIds.has(contact.id) || contact.rejection ? contact : { ...contact, selected: !allSelectableSelected },
       ),
     )
   }
 
   async function saveSelected() {
-    const selected = contacts.filter((contact) => contact.selected && !savedIds.has(contact.id))
+    const selected = contacts.filter((contact) => contact.selected && !contact.rejection && !savedIds.has(contact.id))
     if (selected.length === 0) return
     setError('')
     setSaving(true)
     try {
       for (const contact of selected) {
-        await contactsApi.create(toContactRequest(contact))
-        setSavedIds((current) => new Set([...current, contact.id]))
+        try {
+          const result = await api.put('/contact-imports/' + fileKey + '/' + contact.id, toBackendContactPayload(toContactRequest(contact)))
+          if (result.status !== 204) throw new Error('Missing confirmation')
+          setSavedIds((current) => new Set([...current, contact.id]))
+        } catch (e) {
+          if (!axios.isAxiosError(e) || e.response?.status !== 400) throw e
+          setContacts(rows => rows.map(row => row.id === contact.id
+            ? { ...row, selected: false, rejection: 'Dados inválidos. Revise os campos e limites.' } : row))
+        }
       }
       setStatus('done')
     } catch {
       setStatus('preview')
-      setError('Envio interrompido. Confira os contatos já cadastrados antes de tentar novamente.')
+      setError('Envio interrompido. Repita a seleção ou reabra o mesmo arquivo para conferir as confirmações.')
     } finally {
       setSaving(false)
     }
@@ -283,20 +298,22 @@ export default function ImportPage() {
           <p className="text-xs text-gray-400 mt-0.5">Escolha uma agenda e confira as pessoas selecionadas antes de salvar.</p>
         </div>
         {(contacts.length > 0 || status !== 'idle') && (
-          <Button variant="secondary" size="sm" icon={<RefreshCw size={14} />} onClick={reset}>
+          <Button variant="secondary" size="sm" icon={<RefreshCw size={14} />} disabled={saving || status === 'parsing'} onClick={reset}>
             Limpar
           </Button>
         )}
       </div>
 
-      <DropZone status={status} onFile={processFile} />
+      {!saving && status !== 'parsing' && <DropZone status={status} onFile={processFile} />}
+      <p className="text-xs">UTF-8 · até 1 MiB e 500 registros. Reabra o mesmo arquivo para retomar.
+        Arquivos alterados iniciam outra importação. Seleções e edições pendentes não são salvas.</p>
 
       {status === 'error' && (
         <EmptyState
           icon={<AlertCircle size={36} />}
           title="Importação interrompida"
           description={error}
-          action={<Button variant="secondary" onClick={reset}>Tentar novamente</Button>}
+          action={<Button variant="secondary" disabled={saving} onClick={reset}>Tentar novamente</Button>}
         />
       )}
 
@@ -315,10 +332,11 @@ export default function ImportPage() {
                 {fileName && <span className="font-semibold text-gray-700 dark:text-gray-200">{fileName}</span>}
                 <span>{contacts.length} contato{contacts.length === 1 ? '' : 's'}</span>
                 <span>{selectedCount} selecionado{selectedCount === 1 ? '' : 's'}</span>
+                <span role="status">{rejected} rejeitados · {pending} pendentes</span>
                 {savedIds.size > 0 && <span className="text-green-500">{savedIds.size} salvo{savedIds.size === 1 ? '' : 's'}</span>}
               </div>
               <div className="flex flex-col sm:flex-row gap-2">
-                <Button variant="secondary" size="sm" onClick={toggleAll}>
+                <Button variant="secondary" size="sm" disabled={saving} onClick={toggleAll}>
                   {allSelectableSelected ? 'Desmarcar todos' : 'Selecionar todos'}
                 </Button>
                 <Button icon={saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />} size="sm" onClick={saveSelected} disabled={selectedCount === 0 || saving}>
@@ -335,7 +353,7 @@ export default function ImportPage() {
           </div>
 
           {error && <p role="alert" className="text-sm text-danger-500">{error}</p>}
-          {status === 'done' && selectedCount === 0 && (
+          {status === 'done' && selectedCount === 0 && rejected === 0 && (
             <div className="card p-4 flex items-center gap-3 text-sm text-green-500">
               <CheckCircle2 size={18} />
               <span>Seleção salva.</span>
@@ -349,7 +367,7 @@ export default function ImportPage() {
               description="A busca atual não encontrou resultados."
             />
           ) : (
-            <div className="space-y-2">
+            <fieldset disabled={saving} className="space-y-2 min-w-0">
               {visibleContacts.map((contact) => (
                 <ContactCard
                   key={contact.id}
@@ -359,7 +377,7 @@ export default function ImportPage() {
                   onChange={(field, value) => updateContact(contact.id, field, value)}
                 />
               ))}
-            </div>
+            </fieldset>
           )}
 
           {contacts.length > 5 && (

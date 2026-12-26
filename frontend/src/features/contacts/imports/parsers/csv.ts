@@ -2,7 +2,7 @@ import type { ExtractedContact } from '../types'
 import {
   clean,
   createContact,
-  dedupeContacts,
+  rowLimit,
   normalizeEmail,
   normalizeHeader,
   normalizePhone,
@@ -33,7 +33,9 @@ export function parseCSV(text: string): ExtractedContact[] {
   if (!headers.some(header => identity.includes(header))) {
     throw new Error('CSV sem coluna de nome ou contato reconhecida.')
   }
-  const contacts = rows.slice(1).map((row) => {
+  if (headers.some(h => !h) || new Set(headers).size !== headers.length) throw new Error('Cabeçalho CSV ambíguo.')
+  if (rows.length > rowLimit + 1) throw new Error('Limite de 500 registros excedido.')
+  const contacts = rows.slice(1).map((row, index) => {
     const record = Object.fromEntries(headers.map((header, index) => [header, row[index] ?? '']))
     const firstName = value(record, FIRST_NAME_HEADERS)
     const lastName = value(record, LAST_NAME_HEADERS)
@@ -43,6 +45,9 @@ export function parseCSV(text: string): ExtractedContact[] {
 
     return createContact({
       source: 'csv',
+      rejection: row.length !== headers.length ? 'Quantidade de colunas inválida'
+        : value(record, PHONE_HEADERS) && !phone ? 'Telefone inválido'
+        : value(record, EMAIL_HEADERS) && !email ? 'E-mail inválido' : undefined,
       firstName,
       lastName,
       fullName,
@@ -52,8 +57,8 @@ export function parseCSV(text: string): ExtractedContact[] {
       profession: value(record, PROFESSION_HEADERS),
       instagram: value(record, INSTAGRAM_HEADERS),
       linkedin: value(record, LINKEDIN_HEADERS),
-    })
+    }, index + 1)
   })
 
-  return dedupeContacts(contacts)
+  return contacts
 }

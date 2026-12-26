@@ -360,6 +360,28 @@ class ContactControllerTest {
         return ((Number) response.get("id")).longValue();
     }
 
+    @Test
+    void importReceiptsBelongToAnAccountAndAnOrdinal() throws Exception {
+        String owner = "Bearer " + createTokenFor("Owner", "a@example.invalid");
+        String other = "Bearer " + createTokenFor("Other", "b@example.invalid");
+        String file = "/contact-imports/" + "a".repeat(64);
+        for (int row : new int[] {1, 1, 2}) {
+            mockMvc.perform(put(file + "/" + row).header(HttpHeaders.AUTHORIZATION, owner)
+                    .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"Same\"}"))
+                    .andExpect(status().isNoContent());
+        }
+        mockMvc.perform(get("/contacts").header(HttpHeaders.AUTHORIZATION, owner))
+                .andExpect(jsonPath("$", hasSize(2)));
+        mockMvc.perform(get(file).header(HttpHeaders.AUTHORIZATION, other))
+                .andExpect(jsonPath("$", hasSize(0)));
+        mockMvc.perform(put(file + "/1").header(HttpHeaders.AUTHORIZATION, owner)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"Changed\"}"))
+                .andExpect(status().isConflict());
+        mockMvc.perform(put(file + "/501").header(HttpHeaders.AUTHORIZATION, owner)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"Extra\"}"))
+                .andExpect(status().isBadRequest());
+    }
+
     private String createTokenFor(String name, String email) {
         userRegistrationService.register(new RegisterUserRequest(name, email, "password123"));
         User user = userRepository.findByEmail(email).orElseThrow();

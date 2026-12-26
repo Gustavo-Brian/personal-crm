@@ -3,6 +3,7 @@ export type ImportStatus = 'idle' | 'parsing' | 'preview' | 'done' | 'error'
 
 export interface ExtractedContact {
   id: string
+  rejection?: string
   firstName: string
   lastName?: string
   phones: { phone: string; type: 'PERSONAL' | 'WORK' }[]

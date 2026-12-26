@@ -24,11 +24,11 @@ public record ContactRequest(
 
         @Valid
         @Size(max = 20, message = "A contact can have at most 20 phone numbers")
-        List<ContactPhoneRequest> phoneNumbers,
+        List<@jakarta.validation.constraints.NotNull ContactPhoneRequest> phoneNumbers,
 
         @Valid
         @Size(max = 20, message = "A contact can have at most 20 email addresses")
-        List<ContactEmailRequest> emailAddresses,
+        List<@jakarta.validation.constraints.NotNull ContactEmailRequest> emailAddresses,
 
         @Valid
         ContactAddressRequest address,

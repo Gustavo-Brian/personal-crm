@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { parseContactsFile } from './file'
+import { parseContactsFile, readImport } from './file'
 import { parseCSV } from './csv'
 import { parseVCF } from './vcf'
 
@@ -64,4 +64,25 @@ describe('contact import parsers', () => {
     expect(card).toMatchObject({ firstName: 'Luna', lastName: 'Demo', birthdate: '2000-12-27' })
     expect(JSON.stringify(card)).not.toContain('Ignored')
   })
+})
+
+it('preserves homonyms and stable ordinals across reloads', async () => {
+  const file = new File(['Name,Email\nA,a@example.invalid\nA,a@example.invalid'], 'a.csv')
+  const first = await readImport(file)
+  expect(first.contacts.map(row => row.id)).toEqual(['1', '2'])
+  expect(await readImport(file)).toEqual(first)
+})
+
+it('rejects invalid structure and marks individual failures', () => {
+  expect(() => parseCSV('Name\n"bad')).toThrow()
+  expect(() => parseVCF('BEGIN:VCARD\nFN:Test')).toThrow()
+  expect(parseVCF('BEGIN:VCARD\nFN:A\nBDAY:20250229\nEND:VCARD')[0].rejection).toBeTruthy()
+  expect(parseCSV('Name,Email\nA,wrong\nB\nC,c@example.invalid').map(row => !!row.rejection))
+    .toEqual([true, true, false])
+})
+
+it('enforces byte and record limits', async () => {
+  await expect(readImport(new File([new Uint8Array(1048577)], 'a.csv'))).rejects.toThrow('1 MiB')
+  expect(() => parseCSV('Name\n' + 'A\n'.repeat(501))).toThrow('500')
+  expect(() => parseVCF('BEGIN:VCARD\nFN:A\nEND:VCARD\n'.repeat(501))).toThrow('500')
 })
