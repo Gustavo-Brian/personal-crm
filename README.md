@@ -16,7 +16,7 @@ Personal CRM is a private address book for remembering people, how you met and w
 
 Use synthetic data in a separate development database. The application is undergoing consolidation and is not ready for real contact data or public deployment.
 
-Use Java 21, Maven 3.9, MySQL 8, Node.js 24 and npm. Create an empty MySQL schema and a dedicated user with access limited to that schema, including permission to run Flyway migrations. Provide fresh development secrets in the backend terminal. Set `DB_PASSWORD` to the account password and `JWT_SECRET` to a randomly generated secret of at least 32 bytes. Keep both outside Git.
+Use Java 21, Maven 3.9, MySQL 8, Node.js 24 and npm 11. Create an empty MySQL schema and a dedicated user with access limited to that schema, including permission to run Flyway migrations. Provide fresh development secrets in the backend terminal. Set `DB_PASSWORD` to the account password and `JWT_SECRET` to a randomly generated secret of at least 32 bytes. Keep both outside Git.
 
 From the repository root, start the API in a shell with those variables defined. Adjust the example schema, port and account to match your local instance.
 
@@ -61,8 +61,12 @@ Open Luna's record, associate a group and add a birthday. Create an appointment 
 - Java and Spring Boot provide authenticated REST endpoints, owner-scoped JPA queries and MySQL persistence. React, TypeScript, React Router and Tailwind CSS provide the client. Account updates return a replacement token.
 - Birthdays and anniversary dates repeat annually. Other personal dates occur once. The calendar uses the server's local time for appointments. Use the same time zone on client and server.
 - The contact note stores relationship context as one text field. The optional street line includes the house number and neighborhood. Deleting an individual contact removes its dependent records and leaves linked appointments without a contact.
-- Import saves one person at a time. Progress lives in the page. An interruption can leave partial results. Check saved contacts before resubmitting. The preview can collapse similar entries, and repeated submissions may create duplicates.
-- Editing a contact and changing its related records can require separate requests. Concurrent edits, session handling, dependency updates and failure recovery still need dedicated testing and hardening.
+- CSV and vCard files must be UTF-8, at most 1 MiB and 500 records. A malformed structure stops parsing. Invalid entries are flagged. Review supported fields before submitting. Unrecognized columns or vCard properties are ignored.
+- Each import transaction saves one person and one receipt. The key is the account, SHA-256 of the original bytes and one-based record position. Different rows can represent different people even with identical names. Reopen the **same file** after a failure, review confirmed rows and select the remaining ones. Unsaved edits and selections are lost on reload. A changed file is another operation and can create duplicates. Deleting a person does not remove a receipt. A receipt records a past import, not the contact's current state.
+- Contact creation and editing include work, education and celebrations in one transaction. Omit a list to leave it unchanged. Send an empty list to remove all its entries. Retain the IDs and versions of existing children. Academic status is optional. Older records may have no recorded status.
+- Include the last read `version` in PUT requests for contacts, work, education, important dates, groups and appointments. The client also sends `?version=` on individual deletes. HTTP 409 means reload and review before retrying. A version is opaque and may increase more than once. Group membership changes are individual operations. After an unconfirmed ordinary creation, check the list before retrying.
+- The API uses bearer headers with a stable account ID and a session revision. Credentials changes and logout invalidate previous tokens across sessions. Login again after upgrading. Tokens last one hour by default (`JWT_EXPIRATION_SECONDS`, 1–86400). Browser storage is scoped to the tab and is accessible to scripts. Keep the client and API behind the same origin. There is no cookie login or cross-origin development policy. If offline logout cannot reach the server, other sessions may remain valid until expiry.
+- Flyway applies additive migrations V13–V15 for session revisions, import receipts and editable records. Back up before upgrading. MySQL DDL may commit independently. Check migration history before retrying an interrupted upgrade. This setup targets local use.
 - `mvn test` exercises the backend with H2 in MySQL mode. Vitest covers client adapters, navigation and import parsing. Test against an isolated MySQL instance before relying on database-specific behavior.
 
 ## API Reference
@@ -70,7 +74,7 @@ Open Luna's record, associate a group and add a birthday. Create an appointment 
 The development API runs at
 
 ```text
-http://localhost:8080/api
+http://127.0.0.1:8080/api
 ```
 
 Send the token from login with each protected request.
@@ -86,6 +90,16 @@ Authorization: Bearer jwt-token
 | `POST` | `/auth/register` | Creates a user account. |
 | `POST` | `/auth/login` | Authenticates a user and returns a bearer token. |
 | `PUT` | `/auth/credentials` | Updates the authenticated user's name, email, and optional password. |
+| `POST` | `/auth/logout` | Revokes all current sessions. |
+
+### Import receipts
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `GET` | `/contact-imports/{fileKey}` | Lists confirmed record positions for this account. |
+| `PUT` | `/contact-imports/{fileKey}/{row}` | Accepts a contact, returns 204 for first confirmation or an identical retry. Changed payloads at a confirmed position return 409. |
+
+Use 64 lowercase hexadecimal digits for `fileKey` and a record number from 1 to 500. The browser parses files. The API receives JSON and validates the record, not the source file.
 
 ### Contact
 

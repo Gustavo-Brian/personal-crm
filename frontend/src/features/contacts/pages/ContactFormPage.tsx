@@ -181,7 +181,7 @@ export default function ContactFormPage() {
               endYear: c.graduationYear ? String(c.graduationYear) : '',
             }]
           : [{ ...BLANK_FORMATION }]
-      setPhoneSynced(wa === ph0 || wa === '')
+      setPhoneSynced(wa === ph0)
       reset({
         firstName: c.firstName ?? '', lastName: c.lastName ?? '',
         birthdate: c.birthdate ?? '', relationship: c.relationship ?? '',

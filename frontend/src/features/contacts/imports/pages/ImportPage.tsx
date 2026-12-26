@@ -183,6 +183,7 @@ export default function ImportPage() {
   const [status, setStatus] = useState<ImportStatus>('idle')
   const [contacts, setContacts] = useState<ExtractedContact[]>([])
   const [savedIds, setSavedIds] = useState<Set<string>>(new Set())
+  const [interrupted, setInterrupted] = useState(false)
   const [fileKey, setFileKey] = useState('')
   const [fileName, setFileName] = useState('')
   const [error, setError] = useState('')
@@ -219,6 +220,7 @@ export default function ImportPage() {
   }
 
   async function processFile(file: File) {
+    setInterrupted(false)
     setStatus('parsing')
     setError('')
     setFileName(file.name)
@@ -229,6 +231,9 @@ export default function ImportPage() {
       const { key, contacts: parsed } = await readImport(file)
       const { data } = await api.get<number[]>('/contact-imports/' + key)
       setFileKey(key)
+      if (!Array.isArray(data) || data.some(n => !Number.isInteger(n) || n < 1 || n > parsed.length)) {
+        throw new Error('Resposta de importação inválida. Tente novamente.')
+      }
       setSavedIds(new Set(data.map(String)))
       setContacts(parsed.map(c => ({ ...c, selected: !c.rejection && !data.length })))
       setStatus('preview')
@@ -283,7 +288,8 @@ export default function ImportPage() {
       setStatus('done')
     } catch {
       setStatus('preview')
-      setError('Envio interrompido. Repita a seleção ou reabra o mesmo arquivo para conferir as confirmações.')
+      setInterrupted(true)
+      setError('Envio interrompido. Reabra o mesmo arquivo para conferir as confirmações antes de editar ou repetir.')
     } finally {
       setSaving(false)
     }
@@ -336,10 +342,10 @@ export default function ImportPage() {
                 {savedIds.size > 0 && <span className="text-green-500">{savedIds.size} salvo{savedIds.size === 1 ? '' : 's'}</span>}
               </div>
               <div className="flex flex-col sm:flex-row gap-2">
-                <Button variant="secondary" size="sm" disabled={saving} onClick={toggleAll}>
+                <Button variant="secondary" size="sm" disabled={saving || interrupted} onClick={toggleAll}>
                   {allSelectableSelected ? 'Desmarcar todos' : 'Selecionar todos'}
                 </Button>
-                <Button icon={saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />} size="sm" onClick={saveSelected} disabled={selectedCount === 0 || saving}>
+                <Button icon={saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />} size="sm" onClick={saveSelected} disabled={selectedCount === 0 || saving || interrupted}>
                   Salvar selecionados
                 </Button>
               </div>
@@ -367,7 +373,7 @@ export default function ImportPage() {
               description="A busca atual não encontrou resultados."
             />
           ) : (
-            <fieldset disabled={saving} className="space-y-2 min-w-0">
+            <fieldset disabled={saving || interrupted} className="space-y-2 min-w-0">
               {visibleContacts.map((contact) => (
                 <ContactCard
                   key={contact.id}
@@ -384,7 +390,7 @@ export default function ImportPage() {
             <Button
               icon={saving ? <Loader2 size={15} className="animate-spin" /> : <Upload size={15} />}
               onClick={saveSelected}
-              disabled={selectedCount === 0 || saving}
+              disabled={selectedCount === 0 || saving || interrupted}
               className="w-full justify-center"
             >
               Salvar selecionados

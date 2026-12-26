@@ -101,7 +101,7 @@ public class ImportantDateService {
 
         importantDateRepository.delete(importantDate);
         importantDateRepository.flush();
-        if (deletingBirthday, Long version) {
+        if (deletingBirthday) {
             birthdayImportantDateSynchronizer.syncContactBirthdayAfterImportantDateDeletion(contact);
         }
     }

@@ -114,3 +114,15 @@ describe('contacts api mapping', () => {
     expect(payload.address?.street).toBe('Rua de Teste, 45, Bairro Demo')
   })
 })
+
+it('sends the original revisions, explicit removals and actual academic status', () => {
+  const payload = toBackendContactPayload({
+    firstName: 'Demo', version: 4, occupations: [], celebrations: ['natal'],
+    academicFormations: [{ id: 11, version: 2, institution: 'Lab', status: 'TRANCADO' }],
+  })
+  expect(payload).toMatchObject({
+    version: 4, occupations: [], celebrations: ['CHRISTMAS'],
+    academicFormations: [{ id: 11, version: 2, institution: 'Lab', status: 'TRANCADO' }],
+  })
+  expect(toBackendContactPayload({ firstName: 'Demo' }).occupations).toBeUndefined()
+})
