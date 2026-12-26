@@ -1,5 +1,6 @@
 package com.personalcrm.appointment;
 
+import com.personalcrm.common.Revisions;
 import com.personalcrm.contact.Contact;
 import com.personalcrm.contact.ContactNotFoundException;
 import com.personalcrm.contact.ContactRepository;
@@ -89,6 +90,7 @@ public class AppointmentService {
         User owner = findAuthenticatedUser(authenticatedId);
         Appointment appointment = findOwnedAppointment(appointmentId, owner.getId());
         Contact contact = findOptionalOwnedContact(request.contactId(), owner.getId());
+        Revisions.require(request.version(), appointment.getVersion());
         appointment.updateDetails(
                 contact,
                 normalizeRequired(request.title()),
@@ -98,13 +100,15 @@ public class AppointmentService {
                 normalizeOptional(request.description())
         );
 
+        appointmentRepository.flush();
         return AppointmentResponse.from(appointment);
     }
 
     @Transactional
-    public void deleteAppointment(String authenticatedId, Long appointmentId) {
+    public void deleteAppointment(String authenticatedId, Long appointmentId, Long version) {
         User owner = findAuthenticatedUser(authenticatedId);
         Appointment appointment = findOwnedAppointment(appointmentId, owner.getId());
+        if (version != null) Revisions.require(version, appointment.getVersion());
 
         appointmentRepository.delete(appointment);
     }

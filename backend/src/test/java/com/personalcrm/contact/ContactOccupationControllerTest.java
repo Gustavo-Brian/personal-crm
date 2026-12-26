@@ -119,6 +119,7 @@ class ContactOccupationControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
+                                  "version": 0,
                                   "title": "Engineering Manager",
                                   "organization": "",
                                   "area": "Leadership",

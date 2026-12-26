@@ -2,6 +2,7 @@ import apiClient from '../../core/api/client'
 import type { Appointment, AppointmentRequest } from './types'
 
 type BackendAppointment = {
+  version?: number
   id: number
   contactId?: number | null
   title: string
@@ -49,6 +50,7 @@ export function mapBackendAppointment(
   const contactId = appointment.contactId ?? undefined
   return {
     id: appointment.id,
+    version: appointment.version,
     title: appointment.title,
     startsAt: normalizeDateTime(appointment.startsAt) ?? '',
     endsAt: normalizeDateTime(appointment.endsAt),
@@ -76,7 +78,6 @@ async function getContactNames() {
   const contacts = await apiClient
     .get<BackendContact[]>('/contacts')
     .then((response) => response.data)
-    .catch(() => [])
   return new Map(contacts.map((contact) => [contact.id, contact.name]))
 }
 
@@ -104,17 +105,15 @@ export const appointmentsApi = {
     const created = await apiClient
       .post<BackendAppointment>('/appointments', toBackendAppointmentPayload(data))
       .then((response) => response.data)
-    const contactNames = await getContactNames()
-    return mapBackendAppointment(created, contactNames)
+    return mapBackendAppointment(created)
   },
 
-  update: async (id: number, data: AppointmentRequest): Promise<Appointment> => {
+  update: async (id: number, version: number | undefined, data: AppointmentRequest): Promise<Appointment> => {
     const updated = await apiClient
-      .put<BackendAppointment>(`/appointments/${id}`, toBackendAppointmentPayload(data))
+      .put<BackendAppointment>(`/appointments/${id}`, { ...toBackendAppointmentPayload(data), version })
       .then((response) => response.data)
-    const contactNames = await getContactNames()
-    return mapBackendAppointment(updated, contactNames)
+    return mapBackendAppointment(updated)
   },
 
-  delete: (id: number) => apiClient.delete(`/appointments/${id}`),
+  delete: (id: number, version?: number) => apiClient.delete(`/appointments/${id}`, { params: { version } }),
 }

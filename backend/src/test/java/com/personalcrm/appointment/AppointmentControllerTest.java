@@ -107,6 +107,7 @@ class AppointmentControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
+                                  "version": 0,
                                   "title": "Follow-up call",
                                   "startsAt": "2030-02-12T14:00:00",
                                   "endsAt": null,
@@ -237,6 +238,7 @@ class AppointmentControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
+                                  "version": 0,
                                   "title": "Changed appointment",
                                   "startsAt": "2030-01-12T09:00:00",
                                   "endsAt": "2030-01-12T10:00:00",
@@ -298,6 +300,7 @@ class AppointmentControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
+                                  "version": 0,
                                   "title": "Hijacked appointment",
                                   "startsAt": "2030-03-12T09:00:00",
                                   "endsAt": "2030-03-12T10:00:00",

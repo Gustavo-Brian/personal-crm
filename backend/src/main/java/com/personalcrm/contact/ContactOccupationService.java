@@ -1,5 +1,6 @@
 package com.personalcrm.contact;
 
+import com.personalcrm.common.Revisions;
 import com.personalcrm.user.User;
 import com.personalcrm.user.UserRepository;
 import java.util.List;
@@ -41,6 +42,7 @@ public class ContactOccupationService {
             ContactOccupationRequest request
     ) {
         Contact contact = findOwnedContact(authenticatedId, contactId);
+        contact.touch();
         ContactOccupation occupation = new ContactOccupation(
                 contact,
                 normalizeRequired(request.title()),
@@ -70,8 +72,10 @@ public class ContactOccupationService {
             Long occupationId,
             ContactOccupationRequest request
     ) {
-        findOwnedContact(authenticatedId, contactId);
+        Contact contact = findOwnedContact(authenticatedId, contactId);
+        contact.touch();
         ContactOccupation occupation = findOccupation(contactId, occupationId);
+        Revisions.require(request.version(), occupation.getVersion());
         occupation.updateDetails(
                 normalizeRequired(request.title()),
                 normalizeOptional(request.organization()),
@@ -82,13 +86,16 @@ public class ContactOccupationService {
                 normalizeOptional(request.description())
         );
 
+        contactOccupationRepository.flush();
         return ContactOccupationResponse.from(occupation);
     }
 
     @Transactional
-    public void deleteOccupation(String authenticatedId, Long contactId, Long occupationId) {
-        findOwnedContact(authenticatedId, contactId);
+    public void deleteOccupation(String authenticatedId, Long contactId, Long occupationId, Long version) {
+        Contact contact = findOwnedContact(authenticatedId, contactId);
+        contact.touch();
         ContactOccupation occupation = findOccupation(contactId, occupationId);
+        if (version != null) Revisions.require(version, occupation.getVersion());
 
         contactOccupationRepository.delete(occupation);
     }

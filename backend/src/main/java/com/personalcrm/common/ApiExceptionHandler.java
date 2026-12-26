@@ -39,6 +39,15 @@ public class ApiExceptionHandler {
         return ApiError.of("Invalid request");
     }
 
+    @ExceptionHandler({org.springframework.dao.DataAccessException.class,
+            org.springframework.transaction.TransactionException.class, jakarta.persistence.PersistenceException.class})
+    @ResponseStatus(HttpStatus.SERVICE_UNAVAILABLE)
+    public ApiError handlePersistenceFailure(RuntimeException exception) {
+        org.slf4j.LoggerFactory.getLogger(ApiExceptionHandler.class)
+                .error("Persistence operation failed ({})", exception.getClass().getSimpleName());
+        return ApiError.of("Storage unavailable. Check the current state before retrying.");
+    }
+
     @ExceptionHandler(DuplicateEmailException.class)
     @ResponseStatus(HttpStatus.CONFLICT)
     public ApiError handleDuplicateEmail(DuplicateEmailException exception) {

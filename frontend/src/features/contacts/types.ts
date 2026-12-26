@@ -7,6 +7,7 @@ export interface ContactAddress {
 export interface GroupSummary { id: number; name: string; color: string; icon?: string }
 
 export interface Contact {
+  version?: number
   id: number; firstName: string; lastName: string; fullName: string;
   birthdate?: string; relationship?: string; celebrations?: string[];
   profession?: string; company?: string; areaOfWork?: string; academicStatus?: string;
@@ -20,6 +21,7 @@ export interface Contact {
 }
 
 export interface ContactRequest {
+  version?: number
   firstName?: string; lastName?: string;
   birthdate?: string; relationship?: string;
   profession?: string; company?: string; areaOfWork?: string; academicStatus?: string;
@@ -38,6 +40,7 @@ export interface ContactRequest {
 }
 
 export interface ImportantDate {
+  version?: number
   id: number; contactId: number; contactName: string;
   date: string; nextDate?: string; type: string; description?: string;
   recurring: boolean; createdAt: string
@@ -51,6 +54,7 @@ export interface ContactFilters {
 }
 
 export interface AcademicFormation {
+  version?: number
   id: number
   level: string
   course?: string
@@ -62,6 +66,8 @@ export interface AcademicFormation {
 }
 
 export interface AcademicFormationRequest {
+  id?: number
+  version?: number
   level?: string
   course?: string
   institution?: string
@@ -72,6 +78,7 @@ export interface AcademicFormationRequest {
 }
 
 export interface ContactOccupation {
+  version?: number
   id: number
   title: string
   organization?: string
@@ -83,6 +90,8 @@ export interface ContactOccupation {
 }
 
 export interface ContactOccupationRequest {
+  id?: number
+  version?: number
   title?: string
   organization?: string
   area?: string

@@ -40,7 +40,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         String token = resolveToken(request);
 
         if (token != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-            authenticateFromToken(request, token);
+            try {
+                authenticateFromToken(request, token);
+            } catch (org.springframework.dao.DataAccessException | org.springframework.transaction.TransactionException ex) {
+                response.setStatus(HttpServletResponse.SC_SERVICE_UNAVAILABLE);
+                return;
+            }
         }
 
         filterChain.doFilter(request, response);

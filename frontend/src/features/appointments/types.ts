@@ -1,4 +1,5 @@
 export interface Appointment {
+  version?: number
   id: number
   title: string
   startsAt: string

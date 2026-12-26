@@ -1,3 +1,4 @@
+import { reportFailure } from '../../../core/api/client'
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
@@ -304,6 +305,8 @@ export default function SpecialDatesPage() {
       await specialDatesApi.addContact(Number(selectedContact), selectedDate.code)
       setSelectedDate(null)
       await load()
+    } catch (error) {
+      reportFailure(error)
     } finally {
       setSaving(false)
     }
@@ -321,6 +324,8 @@ export default function SpecialDatesPage() {
             : item,
         ),
       )
+    } catch (error) {
+      reportFailure(error)
     } finally {
       setRemovingAssociation(null)
     }

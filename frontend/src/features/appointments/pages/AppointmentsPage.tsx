@@ -1,3 +1,4 @@
+import { reportFailure } from '../../../core/api/client'
 import { useEffect, useMemo, useState } from 'react'
 import {
   CalendarCheck,
@@ -93,7 +94,10 @@ export default function AppointmentsPage() {
   const [deleteTarget, setDeleteTarget] = useState<Appointment | null>(null)
   const [deleting, setDeleting] = useState(false)
 
+  const [loadFailed, setLoadFailed] = useState(false)
+
   async function load() {
+    setLoadFailed(false)
     setLoading(true)
     try {
       const [appointmentList, contactPage] = await Promise.all([
@@ -102,6 +106,8 @@ export default function AppointmentsPage() {
       ])
       setAppointments(appointmentList)
       setContacts(contactPage.content)
+    } catch {
+      setLoadFailed(true)
     } finally {
       setLoading(false)
     }
@@ -159,14 +165,17 @@ export default function AppointmentsPage() {
     if (!form.title.trim() || !form.startsAt) return
     setSaving(true)
     try {
+      const contactName = contacts.find(c => c.id === Number(form.contactId))?.fullName
       if (editing) {
-        const updated = await appointmentsApi.update(editing.id, toRequest(form))
-        setAppointments((current) => current.map((appointment) => appointment.id === updated.id ? updated : appointment))
+        const updated = await appointmentsApi.update(editing.id, editing.version, toRequest(form))
+        setAppointments((current) => current.map((appointment) => appointment.id === updated.id ? { ...updated, contactName } : appointment))
       } else {
         const created = await appointmentsApi.create(toRequest(form))
-        setAppointments((current) => [...current, created])
+        setAppointments((current) => [...current, { ...created, contactName }])
       }
       setModalOpen(false)
+    } catch (error) {
+      reportFailure(error)
     } finally {
       setSaving(false)
     }
@@ -176,9 +185,11 @@ export default function AppointmentsPage() {
     if (!deleteTarget) return
     setDeleting(true)
     try {
-      await appointmentsApi.delete(deleteTarget.id)
+      await appointmentsApi.delete(deleteTarget.id, deleteTarget.version)
       setAppointments((current) => current.filter((appointment) => appointment.id !== deleteTarget.id))
       setDeleteTarget(null)
+    } catch (error) {
+      reportFailure(error)
     } finally {
       setDeleting(false)
     }
@@ -192,6 +203,8 @@ export default function AppointmentsPage() {
   if (loading) {
     return <div className="flex justify-center py-16"><Spinner size="lg" /></div>
   }
+
+  if (loadFailed) return <p role="alert">Falha ao carregar. <button className="underline" onClick={load}>Tentar novamente</button></p>
 
   return (
     <div className="space-y-4 animate-fade-in">

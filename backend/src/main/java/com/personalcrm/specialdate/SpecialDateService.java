@@ -68,6 +68,7 @@ public class SpecialDateService {
     ) {
         User owner = findAuthenticatedUser(authenticatedId);
         Contact contact = findOwnedContact(contactId, owner.getId());
+        contact.touch();
         int resolvedYear = resolveYear(year);
         ContactSpecialDateAssociation association = associationRepository
                 .findByContactIdAndCode(contact.getId(), request.code())
@@ -86,6 +87,7 @@ public class SpecialDateService {
     ) {
         User owner = findAuthenticatedUser(authenticatedId);
         Contact contact = findOwnedContact(contactId, owner.getId());
+        contact.touch();
         ContactSpecialDateAssociation association = associationRepository
                 .findByIdAndContactId(associationId, contact.getId())
                 .orElseThrow(() -> new SpecialDateAssociationNotFoundException(associationId));

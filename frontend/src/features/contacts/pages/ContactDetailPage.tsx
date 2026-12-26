@@ -1,3 +1,4 @@
+import { reportFailure } from '../../../core/api/client'
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams, Link } from 'react-router-dom'
 import {
@@ -149,19 +150,21 @@ export default function ContactDetailPage() {
 
   async function load() {
     try {
-      const [c, d] = await Promise.all([
+      const [c, d, groups] = await Promise.all([
         contactsApi.get(cid),
         contactsApi.listDates(cid),
+        groupsApi.list(),
       ])
-      setContact(c); setDates(d); setAcademicFormations(c.academicFormations ?? [])
+      setGroups(groups); setContact(c); setDates(d); setAcademicFormations(c.academicFormations ?? [])
     } catch { setContact(null) } finally { setLoading(false) }
   }
 
-  useEffect(() => { load(); groupsApi.list().then(setGroups) }, [cid])
+  useEffect(() => { load() }, [cid])
 
   async function handleDelete() {
     setDeleting(true)
-    try { await contactsApi.delete(cid); navigate('/contacts', { replace: true }) }
+    try { await contactsApi.delete(cid, contact?.version); navigate('/contacts', { replace: true }) }
+    catch (error) { reportFailure(error) }
     finally { setDeleting(false) }
   }
 
@@ -169,6 +172,7 @@ export default function ContactDetailPage() {
     if (!newDate.date) return
     setSaving(true)
     try { await contactsApi.createDate(cid, newDate); setDateModal(false); setNewDate({ date: '', type: 'ANIVERSARIO', description: '' }); await load() }
+    catch (error) { reportFailure(error) }
     finally { setSaving(false) }
   }
 
@@ -187,12 +191,12 @@ export default function ContactDetailPage() {
       endYear: academicForm.endYear ? parseInt(academicForm.endYear) : undefined,
     }
     try {
-      if (editingAcademic) { await contactsApi.updateAcademic(editingAcademic.id, payload) }
+      if (editingAcademic) { await contactsApi.updateAcademic(cid, editingAcademic.id, { ...payload, version: editingAcademic.version }) }
       else { await contactsApi.addAcademic(cid, payload) }
       setAcademicModal(false); setEditingAcademic(null)
       setAcademicForm({ level:'BACHARELADO', course:'', institution:'', startYear:'', endYear:'', status:'CONCLUIDO', description:'' })
-      setAcademicFormations(await contactsApi.listAcademic(cid))
-    } finally { setSaving(false) }
+      await load()
+    } catch (error) { reportFailure(error) } finally { setSaving(false) }
   }
 
   async function toggleGroup(g: Group) {
@@ -204,7 +208,7 @@ export default function ContactDetailPage() {
   }
 
   if (loading) return <div className="flex justify-center py-16"><Spinner size="lg" /></div>
-  if (!contact) return <p role="alert">Contato indisponível. <Link className="underline" to="/contacts">Voltar aos contatos</Link></p>
+  if (!contact) return <p role="alert">Contato indisponível. <button onClick={load} className="underline">Tentar novamente</button> <Link className="underline" to="/contacts">Voltar aos contatos</Link></p>
 
   const occupations = contact.occupations ?? []
   const bdNext   = nextBirthday(contact.birthdate)
@@ -573,7 +577,7 @@ export default function ContactDetailPage() {
                   <p className="text-sm font-medium text-gray-800 dark:text-gray-200 truncate">{d.description || DATE_TYPES.find(t => t.value === d.type)?.label || d.type}</p>
                   <p className="text-xs text-gray-400">{d.recurring ? 'Recorrente' : 'Uma vez'}</p>
                 </div>
-                <button onClick={() => contactsApi.deleteDate(d.id).then(load)}
+                <button onClick={() => contactsApi.deleteDate(cid, d.id, d.version).then(load).catch(reportFailure)}
                   className="opacity-0 group-hover:opacity-100 p-1.5 text-gray-400 hover:text-danger-500 transition-all rounded-lg hover:bg-danger-500/10 shrink-0">
                   <Trash2 size={12} />
                 </button>
@@ -618,7 +622,7 @@ export default function ContactDetailPage() {
                     </div>
                     <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-all shrink-0">
                       <button onClick={() => openEditAcademic(f)} className="p-1.5 text-gray-400 hover:text-primary-500 rounded-lg hover:bg-primary-500/10 transition-all"><Edit size={12} /></button>
-                      <button onClick={() => contactsApi.deleteAcademic(f.id).then(() => setAcademicFormations(x => x.filter(i => i.id !== f.id)))} className="p-1.5 text-gray-400 hover:text-danger-500 rounded-lg hover:bg-danger-500/10 transition-all"><X size={12} /></button>
+                      <button onClick={() => contactsApi.deleteAcademic(cid, f.id, f.version).then(load).catch(reportFailure)} className="p-1.5 text-gray-400 hover:text-danger-500 rounded-lg hover:bg-danger-500/10 transition-all"><X size={12} /></button>
                     </div>
                   </div>
                 </div>
@@ -681,7 +685,7 @@ export default function ContactDetailPage() {
           ) : groups.map(g => {
             const inGroup = contact.groups.some(cg => cg.id === g.id)
             return (
-              <button key={g.id} onClick={() => toggleGroup(g)}
+              <button key={g.id} onClick={() => toggleGroup(g).catch(reportFailure)}
                 className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl border transition-all text-left ${
                   inGroup ? '' : 'border-light-border dark:border-dark-border hover:border-gray-400'
                 }`}

@@ -6,6 +6,7 @@ import java.util.List;
 
 public record ContactResponse(
         Long id,
+        long version,
         String name,
         String organization,
         String jobTitle,
@@ -29,6 +30,7 @@ public record ContactResponse(
     public static ContactResponse from(Contact contact) {
         return new ContactResponse(
                 contact.getId(),
+                contact.getVersion(),
                 contact.getName(),
                 contact.getOrganization(),
                 contact.getJobTitle(),

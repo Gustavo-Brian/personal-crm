@@ -1,5 +1,6 @@
 package com.personalcrm.contact;
 
+import com.personalcrm.common.Revisions;
 import com.personalcrm.user.User;
 import com.personalcrm.user.UserRepository;
 import java.util.List;
@@ -44,6 +45,7 @@ public class ImportantDateService {
             ImportantDateRequest request
     ) {
         Contact contact = findOwnedContact(authenticatedId, contactId);
+        contact.touch();
         ImportantDate importantDate = new ImportantDate(
                 contact,
                 normalizeRequired(request.title()),
@@ -74,7 +76,9 @@ public class ImportantDateService {
             ImportantDateRequest request
     ) {
         Contact contact = findOwnedContact(authenticatedId, contactId);
+        contact.touch();
         ImportantDate importantDate = findImportantDate(contactId, importantDateId);
+        Revisions.require(request.version(), importantDate.getVersion());
         importantDate.updateDetails(
                 normalizeRequired(request.title()),
                 request.date(),
@@ -88,14 +92,16 @@ public class ImportantDateService {
     }
 
     @Transactional
-    public void deleteImportantDate(String authenticatedId, Long contactId, Long importantDateId) {
+    public void deleteImportantDate(String authenticatedId, Long contactId, Long importantDateId, Long version) {
         Contact contact = findOwnedContact(authenticatedId, contactId);
+        contact.touch();
         ImportantDate importantDate = findImportantDate(contactId, importantDateId);
+        if (version != null) Revisions.require(version, importantDate.getVersion());
         boolean deletingBirthday = importantDate.getType() == ImportantDateType.BIRTHDAY;
 
         importantDateRepository.delete(importantDate);
         importantDateRepository.flush();
-        if (deletingBirthday) {
+        if (deletingBirthday, Long version) {
             birthdayImportantDateSynchronizer.syncContactBirthdayAfterImportantDateDeletion(contact);
         }
     }

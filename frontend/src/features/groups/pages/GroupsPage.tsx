@@ -1,3 +1,4 @@
+import { reportFailure } from '../../../core/api/client'
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
@@ -73,6 +74,9 @@ function GroupCard({
         const response = await contactsApi.list(0, 1000, undefined, group.id)
         setContacts(response.content)
         setLoaded(true)
+      } catch (error) {
+        reportFailure(error)
+        return
       } finally {
         setLoadingContacts(false)
       }
@@ -218,10 +222,15 @@ export default function GroupsPage() {
   const [deleteTarget, setDeleteTarget] = useState<Group | null>(null)
   const [deleting, setDeleting] = useState(false)
 
+  const [loadFailed, setLoadFailed] = useState(false)
+
   async function load() {
+    setLoadFailed(false)
     setLoading(true)
     try {
       setGroups(await groupsApi.list())
+    } catch {
+      setLoadFailed(true)
     } finally {
       setLoading(false)
     }
@@ -266,12 +275,14 @@ export default function GroupsPage() {
     setSaving(true)
     try {
       if (editing) {
-        await groupsApi.update(editing.id, form)
+        await groupsApi.update(editing.id, editing.version, form)
       } else {
         await groupsApi.create(form)
       }
       setModalOpen(false)
       await load()
+    } catch (error) {
+      reportFailure(error)
     } finally {
       setSaving(false)
     }
@@ -281,15 +292,19 @@ export default function GroupsPage() {
     if (!deleteTarget) return
     setDeleting(true)
     try {
-      await groupsApi.delete(deleteTarget.id)
+      await groupsApi.delete(deleteTarget.id, deleteTarget.version)
       setGroups((current) => current.filter((group) => group.id !== deleteTarget.id))
       setDeleteTarget(null)
+    } catch (error) {
+      reportFailure(error)
     } finally {
       setDeleting(false)
     }
   }
 
   const totalLinks = groups.reduce((sum, group) => sum + group.contactCount, 0)
+
+  if (loadFailed) return <p role="alert">Falha ao carregar. <button className="underline" onClick={load}>Tentar novamente</button></p>
 
   return (
     <div className="space-y-4 animate-fade-in">

@@ -23,7 +23,8 @@ public record UpdateCredentialsRequest(
 ) {
     @jakarta.validation.constraints.AssertTrue(message = "Password must fit in 72 UTF-8 bytes and not be blank")
     public boolean isPasswordSupported() {
-        return newPassword == null || (!newPassword.isBlank()
-                && newPassword.getBytes(java.nio.charset.StandardCharsets.UTF_8).length <= 72);
+        return (currentPassword == null || currentPassword.getBytes(java.nio.charset.StandardCharsets.UTF_8).length <= 72)
+                && (newPassword == null || (!newPassword.isBlank()
+                && newPassword.getBytes(java.nio.charset.StandardCharsets.UTF_8).length <= 72));
     }
 }

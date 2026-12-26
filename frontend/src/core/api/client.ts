@@ -54,3 +54,12 @@ api.interceptors.response.use(r => r, err => {
 })
 
 export default api
+
+export function reportFailure(error: unknown) {
+  const message = failureMessage(error)
+  if (axios.isAxiosError(error) && error.response?.status === 409) {
+    if (window.confirm(message + ' Recarregar agora?')) window.location.reload()
+  } else {
+    window.alert(message)
+  }
+}

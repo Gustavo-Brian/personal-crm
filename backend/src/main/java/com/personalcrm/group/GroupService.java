@@ -1,5 +1,6 @@
 package com.personalcrm.group;
 
+import com.personalcrm.common.Revisions;
 import com.personalcrm.contact.Contact;
 import com.personalcrm.contact.ContactNotFoundException;
 import com.personalcrm.contact.ContactRepository;
@@ -67,19 +68,22 @@ public class GroupService {
     public GroupResponse updateGroup(String authenticatedId, Long groupId, GroupRequest request) {
         User owner = findAuthenticatedUser(authenticatedId);
         ContactGroup group = findOwnedGroup(groupId, owner.getId());
+        Revisions.require(request.version(), group.getVersion());
         group.updateDetails(
                 normalizeRequired(request.name()),
                 normalizeOptional(request.description()),
                 normalizeColorHex(request.colorHex())
         );
 
+        groupRepository.flush();
         return GroupResponse.from(group);
     }
 
     @Transactional
-    public void deleteGroup(String authenticatedId, Long groupId) {
+    public void deleteGroup(String authenticatedId, Long groupId, Long version) {
         User owner = findAuthenticatedUser(authenticatedId);
         ContactGroup group = findOwnedGroup(groupId, owner.getId());
+        if (version != null) Revisions.require(version, group.getVersion());
 
         groupRepository.delete(group);
     }

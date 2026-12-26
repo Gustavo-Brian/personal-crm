@@ -1,5 +1,6 @@
 package com.personalcrm.contact;
 
+import com.personalcrm.common.Revisions;
 import com.personalcrm.user.User;
 import com.personalcrm.user.UserRepository;
 import java.util.List;
@@ -41,6 +42,7 @@ public class AcademicFormationService {
             AcademicFormationRequest request
     ) {
         Contact contact = findOwnedContact(authenticatedId, contactId);
+        contact.touch();
         AcademicFormation formation = new AcademicFormation(
                 contact,
                 normalizeRequired(request.institution()),
@@ -51,6 +53,7 @@ public class AcademicFormationService {
                 normalizeOptional(request.description())
         );
 
+        formation.updateStatus(request.status());
         return AcademicFormationResponse.from(academicFormationRepository.save(formation));
     }
 
@@ -69,8 +72,10 @@ public class AcademicFormationService {
             Long formationId,
             AcademicFormationRequest request
     ) {
-        findOwnedContact(authenticatedId, contactId);
+        Contact contact = findOwnedContact(authenticatedId, contactId);
+        contact.touch();
         AcademicFormation formation = findFormation(contactId, formationId);
+        Revisions.require(request.version(), formation.getVersion());
         formation.updateDetails(
                 normalizeRequired(request.institution()),
                 normalizeOptional(request.degree()),
@@ -80,13 +85,17 @@ public class AcademicFormationService {
                 normalizeOptional(request.description())
         );
 
+        formation.updateStatus(request.status());
+        academicFormationRepository.flush();
         return AcademicFormationResponse.from(formation);
     }
 
     @Transactional
-    public void deleteFormation(String authenticatedId, Long contactId, Long formationId) {
-        findOwnedContact(authenticatedId, contactId);
+    public void deleteFormation(String authenticatedId, Long contactId, Long formationId, Long version) {
+        Contact contact = findOwnedContact(authenticatedId, contactId);
+        contact.touch();
         AcademicFormation formation = findFormation(contactId, formationId);
+        if (version != null) Revisions.require(version, formation.getVersion());
 
         academicFormationRepository.delete(formation);
     }

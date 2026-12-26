@@ -5,6 +5,8 @@ import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
 
 public record ContactOccupationRequest(
+        Long id,
+        Long version,
         @NotBlank(message = "Title is required")
         @Size(max = 120, message = "Title must have at most 120 characters")
         String title,

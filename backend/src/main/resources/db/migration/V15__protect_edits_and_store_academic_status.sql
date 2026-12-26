@@ -1,0 +1,7 @@
+ALTER TABLE contacts ADD COLUMN version BIGINT NOT NULL DEFAULT 0;
+ALTER TABLE contact_groups ADD COLUMN version BIGINT NOT NULL DEFAULT 0;
+ALTER TABLE appointments ADD COLUMN version BIGINT NOT NULL DEFAULT 0;
+ALTER TABLE contact_important_dates ADD COLUMN version BIGINT NOT NULL DEFAULT 0;
+ALTER TABLE contact_academic_formations ADD COLUMN version BIGINT NOT NULL DEFAULT 0;
+ALTER TABLE contact_occupations ADD COLUMN version BIGINT NOT NULL DEFAULT 0;
+ALTER TABLE contact_academic_formations ADD COLUMN status VARCHAR(32) NULL;

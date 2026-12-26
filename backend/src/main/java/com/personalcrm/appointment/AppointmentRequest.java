@@ -7,6 +7,7 @@ import jakarta.validation.constraints.Size;
 import java.time.LocalDateTime;
 
 public record AppointmentRequest(
+        Long version,
         @NotBlank(message = "Title is required")
         @Size(max = 160, message = "Title must have at most 160 characters")
         String title,

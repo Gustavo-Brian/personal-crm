@@ -150,6 +150,7 @@ class ContactControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
+                                  "version": 0,
                                   "name": "Grace Brewster Hopper",
                                   "organization": "",
                                   "jobTitle": "Rear Admiral",
@@ -255,6 +256,7 @@ class ContactControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
+                                  "version": 0,
                                   "name": "Valid Contact",
                                   "organization": "An organization name that is deliberately longer than one hundred and sixty characters so the API contract rejects it before touching the persisted contact record with extra validation text.",
                                   "jobTitle": "Engineer",
@@ -325,6 +327,7 @@ class ContactControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
+                                  "version": 0,
                                   "name": "Stolen Contact",
                                   "organization": "Nope",
                                   "jobTitle": "Nope",
@@ -380,6 +383,32 @@ class ContactControllerTest {
         mockMvc.perform(put(file + "/501").header(HttpHeaders.AUTHORIZATION, owner)
                 .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"Extra\"}"))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void rollsBackEarlierChangesWhenChildDoesNotBelongToContact() throws Exception {
+        String token = "Bearer " + createTokenFor("Owner", "transaction@example.invalid");
+        var created = mockMvc.perform(post("/contacts").header(HttpHeaders.AUTHORIZATION, token)
+                        .contentType(MediaType.APPLICATION_JSON).content("""
+                            {"name":"Before","birthday":"2000-01-01","occupations":[{"title":"Original"}]}
+                            """))
+                .andExpect(status().isCreated()).andReturn();
+        var contact = objectMapper.readTree(created.getResponse().getContentAsString());
+        String url = "/contacts/" + contact.get("id").asLong();
+        mockMvc.perform(put(url).header(HttpHeaders.AUTHORIZATION, token)
+                        .contentType(MediaType.APPLICATION_JSON).content("""
+                            {"version":%d,"name":"After","occupations":[],
+                             "academicFormations":[{"id":-1,"version":0,"institution":"Unknown"}]}
+                            """.formatted(contact.get("version").asLong())))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(get(url).header(HttpHeaders.AUTHORIZATION, token))
+                .andExpect(jsonPath("$.name").value("Before"))
+                .andExpect(jsonPath("$.birthday").value("2000-01-01"));
+        mockMvc.perform(get(url + "/occupations").header(HttpHeaders.AUTHORIZATION, token))
+                .andExpect(jsonPath("$[0].title").value("Original"));
+        mockMvc.perform(put(url).header(HttpHeaders.AUTHORIZATION, token)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"Stale\",\"version\":-1}"))
+                .andExpect(status().isConflict());
     }
 
     private String createTokenFor(String name, String email) {

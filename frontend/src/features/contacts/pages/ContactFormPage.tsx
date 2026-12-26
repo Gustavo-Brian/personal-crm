@@ -1,3 +1,4 @@
+import { failureMessage } from '../../../core/api/client'
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useForm, useFieldArray, useWatch } from 'react-hook-form'
@@ -80,9 +81,11 @@ type FormData = {
   profession: string; company: string; areaOfWork: string; academicStatus: string
   academicCourse: string; academicInstitution: string; academicTitle: string; graduationYear: string
   occupations: {
+    recordId?: number; version?: number
     title: string; organization: string; area: string; startYear: string; endYear: string; currentRole: boolean; description: string
   }[]
   academicFormations: {
+    recordId?: number; version?: number
     level: string; course: string; institution: string; status: string; startYear: string; endYear: string; description: string
   }[]
   instagram: string; whatsapp: string; twitter: string; discord: string; linkedin: string; telegram: string; tiktok: string
@@ -93,7 +96,8 @@ export default function ContactFormPage() {
   const isEdit = Boolean(id)
   const navigate = useNavigate()
   const [loading, setLoading]             = useState(isEdit)
-  const [saveError, setSaveError] = useState(false)
+  const [saveError, setSaveError] = useState('')
+  const [version, setVersion] = useState<number>()
   const [saving, setSaving]               = useState(false)
   const [celebrations, setCelebrations]   = useState<Set<string>>(new Set())
   const [phoneSynced, setPhoneSynced]     = useState(true)
@@ -128,11 +132,18 @@ export default function ContactFormPage() {
 
   useEffect(() => {
     if (!isEdit) return
+    let active = true
+    setLoading(true)
+    setVersion(undefined)
+    setSaveError('')
     contactsApi.get(Number(id)).then(c => {
+      if (!active) return
+      setVersion(c.version)
       const wa = c.whatsapp ?? ''
       const ph0 = c.phones[0]?.phone ?? ''
       const occupations = c.occupations?.length
         ? c.occupations.map(o => ({
+            recordId: o.id, version: o.version,
             title: o.title ?? '',
             organization: o.organization ?? '',
             area: o.area ?? '',
@@ -151,6 +162,7 @@ export default function ContactFormPage() {
           : [{ ...BLANK_OCCUPATION }]
       const academicFormations = c.academicFormations?.length
         ? c.academicFormations.map(f => ({
+            recordId: f.id, version: f.version,
             level: f.level ?? '',
             course: f.course ?? '',
             institution: f.institution ?? '',
@@ -194,8 +206,10 @@ export default function ContactFormPage() {
         tiktok: c.tiktok ?? '',
       })
       setCelebrations(new Set(c.celebrations ?? []))
-      setLoading(false)
-    })
+    }).catch(() => {
+      if (active) setSaveError('Não foi possível abrir toda a ficha.')
+    }).finally(() => { if (active) setLoading(false) })
+    return () => { active = false }
   }, [id, isEdit, reset])
 
   function toggleCelebration(key: string) {
@@ -210,6 +224,7 @@ export default function ContactFormPage() {
     return data.occupations
       .filter(o => emptyToUndefined(o.title) || emptyToUndefined(o.organization) || emptyToUndefined(o.area))
       .map(o => ({
+        id: o.recordId, version: o.version,
         title: emptyToUndefined(o.title),
         organization: emptyToUndefined(o.organization),
         area: emptyToUndefined(o.area),
@@ -225,6 +240,7 @@ export default function ContactFormPage() {
     return data.academicFormations
       .filter(f => emptyToUndefined(f.level) || emptyToUndefined(f.course) || emptyToUndefined(f.institution))
       .map(f => ({
+        id: f.recordId, version: f.version,
         level: emptyToUndefined(f.level),
         course: emptyToUndefined(f.course),
         institution: emptyToUndefined(f.institution),
@@ -236,20 +252,14 @@ export default function ContactFormPage() {
       .filter(f => f.institution || f.course)
   }
 
-  async function syncOccupations(contactId: number, occupations: ContactOccupationRequest[]) {
-    const existing = await contactsApi.listOccupations(contactId).catch(() => [])
-    await Promise.all(existing.map(o => contactsApi.deleteOccupation(o.id)))
-    await Promise.all(occupations.map(o => contactsApi.addOccupation(contactId, o)))
-  }
-
-  async function syncAcademicFormations(contactId: number, formations: AcademicFormationRequest[]) {
-    const existing = await contactsApi.listAcademic(contactId).catch(() => [])
-    await Promise.all(existing.map(f => contactsApi.deleteAcademic(f.id)))
-    await Promise.all(formations.map(f => contactsApi.addAcademic(contactId, f)))
-  }
-
   async function onSubmit(data: FormData) {
-    setSaveError(false)
+    setSaveError('')
+    const invalidOccupation = data.occupations.some(o => !o.title.trim() &&
+      (o.recordId || o.organization || o.area || o.description || o.startYear || o.endYear))
+    const invalidFormation = data.academicFormations.some(f => !f.institution.trim() && !f.course.trim() &&
+      (f.recordId || f.level || f.status || f.description || f.startYear || f.endYear))
+    if ((!isEdit || dirtyFields.occupations) && invalidOccupation) return setSaveError('Informe o cargo ou remova a ocupação.')
+    if ((!isEdit || dirtyFields.academicFormations) && invalidFormation) return setSaveError('Informe a instituição ou o curso, ou remova a formação.')
     setSaving(true)
     try {
       let whatsapp = data.whatsapp
@@ -261,21 +271,22 @@ export default function ContactFormPage() {
       const primaryOccupation = occupations[0]
       const primaryFormation = academicFormations[0]
       const payload: ContactRequest = {
+        version: isEdit ? version : undefined,
         firstName: data.firstName || undefined,
         lastName:  data.lastName,
         birthdate: data.birthdate,
         relationship: data.relationship,
         notes: data.notes,
-        profession:    primaryOccupation?.title || data.profession || undefined,
-        company:       primaryOccupation?.organization || data.company || undefined,
+        profession:    dirtyFields.occupations ? primaryOccupation?.title : data.profession,
+        company:       dirtyFields.occupations ? primaryOccupation?.organization : data.company,
         areaOfWork:    primaryOccupation?.area || data.areaOfWork || undefined,
         academicStatus:primaryFormation?.status || data.academicStatus || undefined,
         academicCourse:      primaryFormation?.course || data.academicCourse || undefined,
         academicInstitution: primaryFormation?.institution || data.academicInstitution || undefined,
         academicTitle:       primaryFormation?.level || data.academicTitle || undefined,
         graduationYear:      primaryFormation?.endYear || (data.graduationYear ? Number(data.graduationYear) : undefined),
-        occupations,
-        academicFormations,
+        occupations: !isEdit || dirtyFields.occupations ? occupations : undefined,
+        academicFormations: !isEdit || dirtyFields.academicFormations ? academicFormations : undefined,
         instagram:  data.instagram  || undefined,
         whatsapp:   whatsapp        || undefined,
         twitter:    data.twitter    || undefined,
@@ -290,20 +301,17 @@ export default function ContactFormPage() {
       }
       if (isEdit) {
         await contactsApi.update(Number(id), payload)
-        if (dirtyFields.occupations) await syncOccupations(Number(id), occupations)
-        if (dirtyFields.academicFormations) await syncAcademicFormations(Number(id), academicFormations)
         navigate(`/contacts/${id}`)
       } else {
         const created = await contactsApi.create(payload)
-        await syncOccupations(created.id, occupations)
-        await syncAcademicFormations(created.id, academicFormations)
         navigate(`/contacts/${created.id}`, { replace: true })
       }
-    } catch {
-      setSaveError(true)
+    } catch (error) {
+      setSaveError(failureMessage(error))
     } finally { setSaving(false) }
   }
 
+  if (!loading && isEdit && version === undefined) return <p role="alert">{saveError} <button className="underline" onClick={() => window.location.reload()}>Tentar novamente</button></p>
   if (loading) return <div className="flex justify-center py-16"><Spinner size="lg" /></div>
 
   return (
@@ -406,12 +414,10 @@ export default function ContactFormPage() {
               <div key={field.id} className="rounded-xl border border-light-border dark:border-dark-border p-4 space-y-4">
                 <div className="flex items-center justify-between gap-3">
                   <p className="text-xs font-semibold text-gray-500 dark:text-gray-400">Vínculo profissional {i + 1}</p>
-                  {occupationsField.fields.length > 1 && (
-                    <button type="button" onClick={() => occupationsField.remove(i)}
-                      className="p-2 text-gray-400 hover:text-danger-500 transition-colors rounded-lg hover:bg-danger-500/10">
-                      <Trash2 size={14} />
-                    </button>
-                  )}
+                  <button type="button" aria-label="Remover ocupação" onClick={() => occupationsField.remove(i)}
+                    className="p-2 text-gray-400 hover:text-danger-500 transition-colors rounded-lg hover:bg-danger-500/10">
+                    <Trash2 size={14} />
+                  </button>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <Input label="Profissão / cargo" placeholder="Ex: Desenvolvedor frontend" {...register(`occupations.${i}.title`)} />
@@ -442,12 +448,10 @@ export default function ContactFormPage() {
               <div key={field.id} className="rounded-xl border border-light-border dark:border-dark-border p-4 space-y-4">
                 <div className="flex items-center justify-between gap-3">
                   <p className="text-xs font-semibold text-gray-500 dark:text-gray-400">Formação {i + 1}</p>
-                  {academicField.fields.length > 1 && (
-                    <button type="button" onClick={() => academicField.remove(i)}
-                      className="p-2 text-gray-400 hover:text-danger-500 transition-colors rounded-lg hover:bg-danger-500/10">
-                      <Trash2 size={14} />
-                    </button>
-                  )}
+                  <button type="button" aria-label="Remover formação" onClick={() => academicField.remove(i)}
+                    className="p-2 text-gray-400 hover:text-danger-500 transition-colors rounded-lg hover:bg-danger-500/10">
+                    <Trash2 size={14} />
+                  </button>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <Select label="Nível / grau" options={[{ value: '', label: 'Não informado' }, ...ACADEMIC_LEVELS]} {...register(`academicFormations.${i}.level`)} />
@@ -531,7 +535,7 @@ export default function ContactFormPage() {
             {isEdit ? 'Salvar alterações' : 'Criar contato'}
           </Button>
         </div>
-        {saveError && <p role="alert" className="text-sm text-danger-500">Não foi possível confirmar todas as alterações. Confira a ficha antes de repetir.</p>}
+        {saveError && <p role="alert" className="text-sm text-danger-500">{saveError} <button type="button" className="underline" onClick={() => window.location.reload()}>Recarregar ficha</button></p>}
       </form>
     </div>
   )

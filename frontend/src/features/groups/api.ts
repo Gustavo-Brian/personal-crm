@@ -2,6 +2,7 @@ import apiClient from '../../core/api/client'
 import type { Group } from './types'
 
 type BackendGroup = {
+  version?: number
   id: number
   name: string
   description?: string | null
@@ -23,6 +24,7 @@ export interface GroupPayload {
 export function mapBackendGroup(group: BackendGroup, contactCount = 0): Group {
   return {
     id: group.id,
+    version: group.version,
     name: group.name,
     color: group.colorHex ?? '#3B82F6',
     contactCount,
@@ -43,7 +45,6 @@ async function countContacts(groupId: number) {
   return apiClient
     .get<BackendContact[]>(`/groups/${groupId}/contacts`)
     .then((response) => response.data.length)
-    .catch(() => 0)
 }
 
 export const groupsApi = {
@@ -58,13 +59,12 @@ export const groupsApi = {
     return mapBackendGroup(group)
   },
 
-  update: async (id: number, data: GroupPayload): Promise<Group> => {
-    const group = await apiClient.put<BackendGroup>(`/groups/${id}`, toBackendGroupPayload(data)).then((response) => response.data)
-    const contactCount = await countContacts(id)
-    return mapBackendGroup(group, contactCount)
+  update: async (id: number, version: number | undefined, data: GroupPayload): Promise<Group> => {
+    const group = await apiClient.put<BackendGroup>(`/groups/${id}`, { ...toBackendGroupPayload(data), version }).then((response) => response.data)
+    return mapBackendGroup(group)
   },
 
-  delete: (id: number) => apiClient.delete(`/groups/${id}`),
+  delete: (id: number, version?: number) => apiClient.delete(`/groups/${id}`, { params: { version } }),
 
   addContact: (groupId: number, contactId: number) =>
     apiClient.post(`/groups/${groupId}/contacts/${contactId}`),

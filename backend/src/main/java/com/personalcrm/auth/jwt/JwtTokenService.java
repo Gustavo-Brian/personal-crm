@@ -30,6 +30,9 @@ public class JwtTokenService {
     ) {
         this.jwtEncoder = jwtEncoder;
         this.jwtDecoder = jwtDecoder;
+        if (issuer.isBlank() || expirationSeconds <= 0 || expirationSeconds > 86400) {
+            throw new IllegalArgumentException("Set a JWT issuer and a lifetime of 1 to 86400 seconds");
+        }
         this.issuer = issuer;
         this.expiration = Duration.ofSeconds(expirationSeconds);
     }
