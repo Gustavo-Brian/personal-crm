@@ -66,11 +66,6 @@ export const groupsApi = {
 
   delete: (id: number) => apiClient.delete(`/groups/${id}`),
 
-  save: (name: string, color: string, id?: number, description?: string) =>
-    id
-      ? groupsApi.update(id, { name, color, description })
-      : groupsApi.create({ name, color, description }),
-
   addContact: (groupId: number, contactId: number) =>
     apiClient.post(`/groups/${groupId}/contacts/${contactId}`),
 

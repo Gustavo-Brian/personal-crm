@@ -369,7 +369,7 @@ export default function GroupsPage() {
         <div className="space-y-4">
           <Input
             label="Nome"
-            placeholder="Família, clientes, mentores..."
+            placeholder="Família, amigos, vizinhos..."
             value={form.name}
             onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))}
             onKeyDown={(event) => event.key === 'Enter' && save()}

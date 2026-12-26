@@ -1,4 +1,4 @@
-import { type ReactNode, type ButtonHTMLAttributes, type InputHTMLAttributes, forwardRef, useEffect } from 'react'
+import { type ReactNode, type ButtonHTMLAttributes, type InputHTMLAttributes, forwardRef, useId, useEffect } from 'react'
 import { X } from 'lucide-react'
 import clsx from 'clsx'
 
@@ -30,46 +30,58 @@ export function Button({ variant = 'primary', size = 'md', loading, icon, childr
 interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   label?: string; error?: string; icon?: ReactNode; hint?: string
 }
-export const Input = forwardRef<HTMLInputElement, InputProps>(({ label, error, icon, hint, className, ...props }, ref) => (
-  <div className="w-full">
-    {label && <label className="label">{label}</label>}
-    <div className="relative">
-      {icon && <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-gray-500 pointer-events-none">{icon}</span>}
-      <input ref={ref} className={clsx('input', icon && 'pl-9', error && 'border-danger-500 focus:border-danger-500', className)} {...props} />
+export const Input = forwardRef<HTMLInputElement, InputProps>(({ label, error, icon, hint, className, id, ...props }, ref) => {
+  const generatedId = useId()
+  const fieldId = id ?? generatedId
+  return (
+    <div className="w-full">
+      {label && <label htmlFor={fieldId} className="label">{label}</label>}
+      <div className="relative">
+        {icon && <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-gray-500 pointer-events-none">{icon}</span>}
+        <input id={fieldId} ref={ref} className={clsx('input', icon && 'pl-9', error && 'border-danger-500 focus:border-danger-500', className)} {...props} />
+      </div>
+      {hint && !error && <p className="mt-1 text-xs text-gray-400">{hint}</p>}
+      {error && <p className="mt-1 text-xs text-danger-400">{error}</p>}
     </div>
-    {hint && !error && <p className="mt-1 text-xs text-gray-400">{hint}</p>}
-    {error && <p className="mt-1 text-xs text-danger-400">{error}</p>}
-  </div>
-))
+  )
+})
 Input.displayName = 'Input'
 
 // ─── Textarea ─────────────────────────────────────────────────────────────────
 interface TextareaProps extends React.TextareaHTMLAttributes<HTMLTextAreaElement> {
   label?: string; error?: string
 }
-export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(({ label, error, className, ...props }, ref) => (
-  <div className="w-full">
-    {label && <label className="label">{label}</label>}
-    <textarea ref={ref} className={clsx('input resize-none', error && 'border-danger-500', className)} {...props} />
-    {error && <p className="mt-1 text-xs text-danger-400">{error}</p>}
-  </div>
-))
+export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(({ label, error, className, id, ...props }, ref) => {
+  const generatedId = useId()
+  const fieldId = id ?? generatedId
+  return (
+    <div className="w-full">
+      {label && <label htmlFor={fieldId} className="label">{label}</label>}
+      <textarea id={fieldId} ref={ref} className={clsx('input resize-none', error && 'border-danger-500', className)} {...props} />
+      {error && <p className="mt-1 text-xs text-danger-400">{error}</p>}
+    </div>
+  )
+})
 Textarea.displayName = 'Textarea'
 
 // ─── Select ───────────────────────────────────────────────────────────────────
 interface SelectProps extends React.SelectHTMLAttributes<HTMLSelectElement> {
   label?: string; error?: string; options: { value: string; label: string }[]
 }
-export const Select = forwardRef<HTMLSelectElement, SelectProps>(({ label, error, options, className, ...props }, ref) => (
-  <div className="w-full">
-    {label && <label className="label">{label}</label>}
-    <select ref={ref} className={clsx('input appearance-none cursor-pointer', className)} {...props}>
-      <option value="">Selecione...</option>
-      {options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-    </select>
-    {error && <p className="mt-1 text-xs text-danger-400">{error}</p>}
-  </div>
-))
+export const Select = forwardRef<HTMLSelectElement, SelectProps>(({ label, error, options, className, id, ...props }, ref) => {
+  const generatedId = useId()
+  const fieldId = id ?? generatedId
+  return (
+    <div className="w-full">
+      {label && <label htmlFor={fieldId} className="label">{label}</label>}
+      <select id={fieldId} ref={ref} className={clsx('input appearance-none cursor-pointer', className)} {...props}>
+        {!options.some(o => o.value === '') && <option value="">Selecione...</option>}
+        {options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+      </select>
+      {error && <p className="mt-1 text-xs text-danger-400">{error}</p>}
+    </div>
+  )
+})
 Select.displayName = 'Select'
 
 // ─── Badge ────────────────────────────────────────────────────────────────────

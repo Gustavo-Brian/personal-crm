@@ -103,4 +103,14 @@ describe('contacts api mapping', () => {
       emails: [{ id: 3, email: 'ana@studio.com', type: 'WORK' }],
     })
   })
+
+  it('preserves a multiline note and the complete address without synthesizing a name', () => {
+    const payload = toBackendContactPayload({
+      notes: 'Linha um\nLinha dois',
+      address: { street: 'Rua de Teste, 45, Bairro Demo' },
+    })
+    expect(payload.name).toBe('')
+    expect(payload.notes).toBe('Linha um\nLinha dois')
+    expect(payload.address?.street).toBe('Rua de Teste, 45, Bairro Demo')
+  })
 })

@@ -1,5 +1,5 @@
 import { useEffect, useState, useMemo } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { Users, Plus, ChevronRight, X, Tag, Phone, Mail, Search } from 'lucide-react'
 import { contactsApi } from '../api'
 import { groupsApi } from '../../groups/api'
@@ -30,29 +30,35 @@ export default function ContactsPage() {
   const [noGroup,       setNoGroup]       = useState(false)
   const [showAllGroups, setShowAllGroups] = useState(false)
   const [search,        setSearch]        = useState('')
-  const navigate = useNavigate()
+  const [loadFailed, setLoadFailed] = useState(false)
 
   async function load() {
     setLoading(true)
-    const [contacts, grps] = await Promise.all([
-      contactsApi.list(0, 9999).then(r => r.content),
-      groupsApi.list(),
-    ])
-    const memberships = new Map<number, Contact['groups']>()
-    await Promise.all(grps.map(async group => {
-      const response = await contactsApi.list(0, 9999, undefined, group.id)
-      response.content.forEach(contact => {
-        const existing = memberships.get(contact.id) ?? []
-        const groupSummary = contact.groups[0] ?? { id: group.id, name: group.name, color: group.color }
-        memberships.set(contact.id, [...existing, groupSummary])
-      })
-    }))
-    setAllContacts(contacts.map(contact => ({
-      ...contact,
-      groups: memberships.get(contact.id) ?? [],
-    })))
-    setGroups(grps)
-    setLoading(false)
+    setLoadFailed(false)
+    try {
+      const [contacts, grps] = await Promise.all([
+        contactsApi.list(0, 9999).then(r => r.content),
+        groupsApi.list(),
+      ])
+      const memberships = new Map<number, Contact['groups']>()
+      await Promise.all(grps.map(async group => {
+        const response = await contactsApi.list(0, 9999, undefined, group.id)
+        response.content.forEach(contact => {
+          const existing = memberships.get(contact.id) ?? []
+          const groupSummary = contact.groups[0] ?? { id: group.id, name: group.name, color: group.color }
+          memberships.set(contact.id, [...existing, groupSummary])
+        })
+      }))
+      setAllContacts(contacts.map(contact => ({
+        ...contact,
+        groups: memberships.get(contact.id) ?? [],
+      })))
+      setGroups(grps)
+    } catch {
+      setLoadFailed(true)
+    } finally {
+      setLoading(false)
+    }
   }
 
   useEffect(() => { load() }, [])
@@ -63,7 +69,7 @@ export default function ContactsPage() {
     if (search.trim()) {
       const q = search.toLowerCase()
       list = list.filter(c => {
-        const name = `${c.firstName} ${c.lastName ?? ''} ${c.nickname ?? ''}`.toLowerCase()
+        const name = `${c.firstName} ${c.lastName ?? ''}`.toLowerCase()
         if (name.includes(q)) return true
         if (c.phones?.some(p => p.phone?.toLowerCase().includes(q))) return true
         if (c.emails?.some(e => e.email?.toLowerCase().includes(q))) return true
@@ -81,6 +87,13 @@ export default function ContactsPage() {
       `${a.firstName} ${a.lastName ?? ''}`.localeCompare(`${b.firstName} ${b.lastName ?? ''}`)
     )
   }, [allContacts, search, selectedGroup, noGroup])
+
+  if (loadFailed) return (
+    <div role="alert" className="space-y-3">
+      <p>Não foi possível carregar os contatos.</p>
+      <Button onClick={load}>Tentar novamente</Button>
+    </div>
+  )
 
   const hasFilter = !!(search || selectedGroup !== null || noGroup)
   const clearAll  = () => { setSearch(''); setSelectedGroup(null); setNoGroup(false) }
@@ -106,9 +119,9 @@ export default function ContactsPage() {
 
   return (
     <div className="space-y-3 animate-fade-in">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap gap-2 items-center justify-between">
         <div>
-          <h1 className="text-lg font-bold text-gray-900 dark:text-gray-100">👤 Contatos</h1>
+          <h1 className="text-lg font-bold text-gray-900 dark:text-gray-100">Contatos</h1>
           <p className="text-xs text-gray-400 mt-0.5">
             {loading ? '...' : `${allContacts.length} contato${allContacts.length !== 1 ? 's' : ''}`}
           </p>
@@ -231,7 +244,7 @@ export default function ContactsPage() {
               <div className="card overflow-hidden">
                 <div className="divide-y divide-light-border dark:divide-dark-border">
                   {grouped[letter].map(c => (
-                    <ContactRow key={c.id} contact={c} onClick={() => navigate(`/contacts/${c.id}`)} />
+                    <ContactRow key={c.id} contact={c} />
                   ))}
                 </div>
               </div>
@@ -243,11 +256,10 @@ export default function ContactsPage() {
   )
 }
 
-function ContactRow({ contact: c, onClick }: { contact: Contact; onClick: () => void }) {
+function ContactRow({ contact: c }: { contact: Contact }) {
   const age = calcAge(c.birthdate)
   return (
-    <div className="flex items-center gap-3 px-3 py-3 sm:px-4 hover:bg-light-hover dark:hover:bg-dark-hover transition-all cursor-pointer group"
-      onClick={onClick}>
+    <Link to={`/contacts/${c.id}`} className="flex items-center gap-3 px-3 py-3 sm:px-4 hover:bg-light-hover dark:hover:bg-dark-hover transition-all cursor-pointer group">
       <Avatar name={c.fullName} size="md" />
       <div className="flex-1 min-w-0">
         <div className="flex items-baseline gap-1.5 min-w-0">
@@ -256,9 +268,6 @@ function ContactRow({ contact: c, onClick }: { contact: Contact; onClick: () => 
           </p>
           {age !== null && (
             <span className="text-[11px] font-medium text-gray-400 dark:text-gray-500 shrink-0 tabular-nums">{age}a</span>
-          )}
-          {c.nickname && (
-            <span className="text-xs text-gray-400 italic hidden sm:inline truncate">"{c.nickname}"</span>
           )}
         </div>
         <div className="flex flex-col gap-0.5 mt-0.5 min-w-0">
@@ -290,6 +299,6 @@ function ContactRow({ contact: c, onClick }: { contact: Contact; onClick: () => 
         )}
         <ChevronRight size={13} className="text-gray-300 dark:text-gray-600 group-hover:text-primary-400 transition-colors" />
       </div>
-    </div>
+    </Link>
   )
 }

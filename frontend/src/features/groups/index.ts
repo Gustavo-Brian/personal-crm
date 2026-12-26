@@ -12,5 +12,4 @@ export const groupsFeature: FeatureConfig = {
 }
 
 export { groupsApi } from './api'
-export { useGroups } from './hooks'
 export type { Group } from './types'

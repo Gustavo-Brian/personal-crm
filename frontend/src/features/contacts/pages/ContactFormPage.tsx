@@ -9,7 +9,7 @@ import { contactsApi } from '../api'
 import type { AcademicFormationRequest, ContactOccupationRequest, ContactRequest } from '../types'
 import { ACADEMIC_LEVELS, ACADEMIC_STATUS } from '../types'
 import { SPECIAL_DATE_CATALOG } from '../../special-dates/types'
-import { Button, Input, Select, Spinner } from '../../../core/components/ui'
+import { Button, Input, Select, Spinner, Textarea } from '../../../core/components/ui'
 
 const PHONE_TYPES  = [{ value: 'PERSONAL', label: 'Pessoal' }, { value: 'WORK', label: 'Trabalho' }, { value: 'OTHER', label: 'Outro' }]
 const EMAIL_TYPES  = [{ value: 'PERSONAL', label: 'Pessoal' }, { value: 'WORK', label: 'Trabalho' }, { value: 'OTHER', label: 'Outro' }]
@@ -54,26 +54,29 @@ function yearToNumber(value?: string) {
   return Number.isFinite(parsed) ? parsed : undefined
 }
 
-function Section({ icon, title, children }: {
-  icon: React.ReactNode; title: string; children: React.ReactNode
+function Section({ icon, title, children, optional = false }: {
+  icon: React.ReactNode; title: string; children: React.ReactNode; optional?: boolean
 }) {
-  return (
-    <div className="card p-5">
-      <div className="flex items-center gap-2 mb-4 pb-3 border-b border-light-border dark:border-dark-border">
-        <span className="text-primary-500">{icon}</span>
-        <h2 className="text-sm font-semibold text-gray-700 dark:text-gray-300">{title}</h2>
-      </div>
-      {children}
-    </div>
+  const heading = (
+    <span className="inline-flex items-center gap-2 align-middle text-sm font-semibold text-gray-700 dark:text-gray-200">
+      <span className="text-primary-500">{icon}</span>{title}
+    </span>
   )
+  if (optional) return (
+    <details className="card p-4">
+      <summary className="cursor-pointer">{heading}</summary>
+      <div className="pt-4">{children}</div>
+    </details>
+  )
+  return <section className="card p-4"><h2 className="mb-3">{heading}</h2>{children}</section>
 }
 
 type FormData = {
-  firstName: string; lastName: string; nickname: string; birthdate: string
-  relationship: string; howWeMet: string
+  firstName: string; lastName: string; birthdate: string
+  relationship: string; notes: string
   phones: { phone: string; type: string }[]
   emails: { email: string; type: string }[]
-  address: { street: string; number: string; neighborhood: string; city: string; state: string; zip: string; country: string }
+  address: { street: string; city: string; state: string; zip: string; country: string }
   profession: string; company: string; areaOfWork: string; academicStatus: string
   academicCourse: string; academicInstitution: string; academicTitle: string; graduationYear: string
   occupations: {
@@ -90,15 +93,16 @@ export default function ContactFormPage() {
   const isEdit = Boolean(id)
   const navigate = useNavigate()
   const [loading, setLoading]             = useState(isEdit)
+  const [saveError, setSaveError] = useState(false)
   const [saving, setSaving]               = useState(false)
   const [celebrations, setCelebrations]   = useState<Set<string>>(new Set())
   const [phoneSynced, setPhoneSynced]     = useState(true)
 
-  const { register, control, handleSubmit, reset, setValue, getValues } = useForm<FormData>({
+  const { register, control, handleSubmit, reset, setValue, getValues, formState: { dirtyFields } } = useForm<FormData>({
     defaultValues: {
-      firstName: '', lastName: '', nickname: '', birthdate: '', relationship: '', howWeMet: '',
+      firstName: '', lastName: '', birthdate: '', relationship: '', notes: '',
       phones: [{ phone: '', type: 'PERSONAL' }], emails: [],
-      address: { street: '', number: '', neighborhood: '', city: '', state: '', zip: '', country: 'Brasil' },
+      address: { street: '', city: '', state: '', zip: '', country: 'Brasil' },
       profession: '', company: '', areaOfWork: '', academicStatus: '',
       academicCourse: '', academicInstitution: '', academicTitle: '', graduationYear: '',
       occupations: [{ ...BLANK_OCCUPATION }],
@@ -167,16 +171,16 @@ export default function ContactFormPage() {
           : [{ ...BLANK_FORMATION }]
       setPhoneSynced(wa === ph0 || wa === '')
       reset({
-        firstName: c.firstName ?? '', lastName: c.lastName ?? '', nickname: c.nickname ?? '',
+        firstName: c.firstName ?? '', lastName: c.lastName ?? '',
         birthdate: c.birthdate ?? '', relationship: c.relationship ?? '',
-        howWeMet: c.howWeMet ?? '',
+        notes: c.notes ?? '',
         phones: c.phones.length > 0 ? c.phones.map(p => ({ phone: p.phone, type: p.type })) : [{ phone: '', type: 'PERSONAL' }],
         emails: c.emails.map(e => ({ email: e.email, type: e.type })),
         address: c.address ? {
-          street: c.address.street ?? '', number: c.address.number ?? '',
-          neighborhood: c.address.neighborhood ?? '', city: c.address.city ?? '',
+          street: c.address.street ?? '',
+          city: c.address.city ?? '',
           state: c.address.state ?? '', zip: c.address.zip ?? '', country: c.address.country ?? 'Brasil'
-        } : { street: '', number: '', neighborhood: '', city: '', state: '', zip: '', country: 'Brasil' },
+        } : { street: '', city: '', state: '', zip: '', country: 'Brasil' },
         profession: c.profession ?? '', company: c.company ?? '',
         areaOfWork: c.areaOfWork ?? '', academicStatus: c.academicStatus ?? '',
         academicCourse: c.academicCourse ?? '', academicInstitution: c.academicInstitution ?? '',
@@ -245,6 +249,7 @@ export default function ContactFormPage() {
   }
 
   async function onSubmit(data: FormData) {
+    setSaveError(false)
     setSaving(true)
     try {
       let whatsapp = data.whatsapp
@@ -257,11 +262,10 @@ export default function ContactFormPage() {
       const primaryFormation = academicFormations[0]
       const payload: ContactRequest = {
         firstName: data.firstName || undefined,
-        lastName:  data.lastName  || undefined,
-        nickname:  data.nickname  || undefined,
-        birthdate: data.birthdate || undefined,
-        relationship: data.relationship || undefined,
-        howWeMet:  data.howWeMet  || undefined,
+        lastName:  data.lastName,
+        birthdate: data.birthdate,
+        relationship: data.relationship,
+        notes: data.notes,
         profession:    primaryOccupation?.title || data.profession || undefined,
         company:       primaryOccupation?.organization || data.company || undefined,
         areaOfWork:    primaryOccupation?.area || data.areaOfWork || undefined,
@@ -286,8 +290,8 @@ export default function ContactFormPage() {
       }
       if (isEdit) {
         await contactsApi.update(Number(id), payload)
-        await syncOccupations(Number(id), occupations)
-        await syncAcademicFormations(Number(id), academicFormations)
+        if (dirtyFields.occupations) await syncOccupations(Number(id), occupations)
+        if (dirtyFields.academicFormations) await syncAcademicFormations(Number(id), academicFormations)
         navigate(`/contacts/${id}`)
       } else {
         const created = await contactsApi.create(payload)
@@ -295,6 +299,8 @@ export default function ContactFormPage() {
         await syncAcademicFormations(created.id, academicFormations)
         navigate(`/contacts/${created.id}`, { replace: true })
       }
+    } catch {
+      setSaveError(true)
     } finally { setSaving(false) }
   }
 
@@ -308,7 +314,7 @@ export default function ContactFormPage() {
           <h1 className="text-xl font-bold text-gray-900 dark:text-gray-100">
             {isEdit ? 'Editar Contato' : 'Novo Contato'}
           </h1>
-          <p className="text-xs text-gray-400 mt-0.5">Todos os campos são opcionais</p>
+          <p className="text-xs text-gray-400 mt-0.5">Informe o nome. Os demais campos são opcionais.</p>
         </div>
       </div>
 
@@ -317,17 +323,14 @@ export default function ContactFormPage() {
         <Section icon={<User size={14} />} title="Dados pessoais">
           <div className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <Input label="Nome" placeholder="Nome" {...register('firstName')} />
+              <Input label="Nome" required maxLength={160} pattern=".*\S.*" placeholder="Nome ou nome social" {...register('firstName')} />
               <Input label="Sobrenome" placeholder="Sobrenome (opcional)" {...register('lastName')} />
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <Input label="Apelido / Nome social" placeholder="Como você chama?" {...register('nickname')} />
               <Input label="Data de nascimento" type="date" {...register('birthdate')} />
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Select label="Relacionamento" options={RELATIONSHIP_OPTIONS} {...register('relationship')} />
-              <Input label="Como se conheceram" placeholder="Ex: curso de inglês, amigos em comum..." {...register('howWeMet')} />
             </div>
+            <Textarea rows={3} maxLength={2000} label="Contexto e notas" placeholder="Como se conheceram, interesses e outras observações" {...register('notes')} />
           </div>
         </Section>
 
@@ -383,16 +386,10 @@ export default function ContactFormPage() {
           </div>
         </Section>
 
-        <Section icon={<MapPin size={14} />} title="Endereço">
+        <Section icon={<MapPin size={14} />} title="Endereço" optional>
           <div className="space-y-4">
-            <div className="grid grid-cols-3 gap-4">
-              <div className="col-span-2">
-                <Input label="Logradouro" placeholder="Rua, Av, Alameda..." {...register('address.street')} />
-              </div>
-              <Input label="Número" placeholder="123 / N/A" {...register('address.number')} />
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <Input label="Bairro" placeholder="Bairro" {...register('address.neighborhood')} />
+            <Input label="Rua, número e bairro" maxLength={255} placeholder="Endereço completo" {...register('address.street')} />
+            <div>
               <Input label="Cidade" placeholder="Cidade" {...register('address.city')} />
             </div>
             <div className="grid grid-cols-3 gap-4">
@@ -403,7 +400,7 @@ export default function ContactFormPage() {
           </div>
         </Section>
 
-        <Section icon={<Briefcase size={14} />} title="Profissão e trabalho">
+        <Section icon={<Briefcase size={14} />} title="Profissão e trabalho" optional>
           <div className="space-y-4">
             {occupationsField.fields.map((field, i) => (
               <div key={field.id} className="rounded-xl border border-light-border dark:border-dark-border p-4 space-y-4">
@@ -439,7 +436,7 @@ export default function ContactFormPage() {
           </div>
         </Section>
 
-        <Section icon={<GraduationCap size={14} />} title="Formação acadêmica">
+        <Section icon={<GraduationCap size={14} />} title="Formação acadêmica" optional>
           <div className="space-y-4">
             {academicField.fields.map((field, i) => (
               <div key={field.id} className="rounded-xl border border-light-border dark:border-dark-border p-4 space-y-4">
@@ -476,7 +473,7 @@ export default function ContactFormPage() {
           </div>
         </Section>
 
-        <Section icon={<Share2 size={14} />} title="Redes sociais">
+        <Section icon={<Share2 size={14} />} title="Redes sociais" optional>
           <div className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
@@ -501,7 +498,7 @@ export default function ContactFormPage() {
           </div>
         </Section>
 
-        <Section icon={<CalendarHeart size={14} />} title="Celebrações">
+        <Section icon={<CalendarHeart size={14} />} title="Celebrações" optional>
           <p className="text-xs text-gray-400 dark:text-gray-500 mb-4 -mt-1">
             Selecione as datas que você quer lembrar para este contato.
           </p>
@@ -534,6 +531,7 @@ export default function ContactFormPage() {
             {isEdit ? 'Salvar alterações' : 'Criar contato'}
           </Button>
         </div>
+        {saveError && <p role="alert" className="text-sm text-danger-500">Não foi possível confirmar todas as alterações. Confira a ficha antes de repetir.</p>}
       </form>
     </div>
   )

@@ -21,5 +21,4 @@ export const contactsFeature: FeatureConfig = {
 }
 
 export { contactsApi } from './api'
-export { useContacts } from './hooks'
-export type { Contact, ContactRequest, ImportantDate, Note } from './types'
+export type { Contact, ContactRequest, ImportantDate } from './types'

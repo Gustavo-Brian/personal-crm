@@ -4,17 +4,17 @@ import {
   ArrowLeft, Edit, Trash2, Phone, Mail, MapPin, Calendar,
   FileText, Plus, X, Tag, Copy, Check,
   Instagram, MessageCircle, Briefcase, Building2, Share2,
-  CalendarHeart, Heart, ChevronRight, GraduationCap, Twitter, Linkedin
+  CalendarHeart, GraduationCap, Twitter, Linkedin
 } from 'lucide-react'
-import { format, parseISO, isValid, differenceInDays, differenceInYears, startOfDay } from 'date-fns'
+import { format, isValid, differenceInDays, differenceInYears, startOfDay } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 import { contactsApi } from '../api'
 import { groupsApi } from '../../groups/api'
-import type { Contact, ImportantDate, Note, AcademicFormation, ContactOccupation } from '../types'
+import type { Contact, ImportantDate, AcademicFormation } from '../types'
 import { ACADEMIC_LEVELS, ACADEMIC_STATUS } from '../types'
 import type { Group } from '../../groups/types'
 import { SPECIAL_DATE_CATALOG } from '../../special-dates/types'
-import { Avatar, Badge, Button, Modal, Input, Select, Textarea, Spinner } from '../../../core/components/ui'
+import { Avatar, Badge, Button, Modal, Input, Select, Spinner } from '../../../core/components/ui'
 
 const DATE_TYPES = [
   { value: 'ANIVERSARIO', label: 'Aniversário' },
@@ -131,37 +131,30 @@ export default function ContactDetailPage() {
 
   const [contact, setContact]   = useState<Contact | null>(null)
   const [dates, setDates]       = useState<ImportantDate[]>([])
-  const [notes, setNotes]       = useState<Note[]>([])
   const [groups, setGroups]     = useState<Group[]>([])
   const [loading, setLoading]   = useState(true)
 
   const [dateModal,   setDateModal]   = useState(false)
-  const [noteModal,   setNoteModal]   = useState(false)
   const [groupModal,  setGroupModal]  = useState(false)
   const [deleteModal, setDeleteModal] = useState(false)
-  const [occupations, setOccupations] = useState<ContactOccupation[]>([])
+
   const [academicFormations, setAcademicFormations] = useState<AcademicFormation[]>([])
   const [academicModal, setAcademicModal] = useState(false)
   const [editingAcademic, setEditingAcademic] = useState<AcademicFormation | null>(null)
   const [academicForm, setAcademicForm] = useState({ level:'BACHARELADO', course:'', institution:'', startYear:'', endYear:'', status:'CONCLUIDO', description:'' })
 
-  const [newDate, setNewDate] = useState({ date: '', type: 'ANIVERSARIO', description: '', recurring: true })
-  const [dateWarning, setDateWarning] = useState('')
-  const [newNote, setNewNote] = useState('')
+  const [newDate, setNewDate] = useState({ date: '', type: 'ANIVERSARIO', description: '' })
   const [saving, setSaving]   = useState(false)
   const [deleting, setDeleting] = useState(false)
 
   async function load() {
     try {
-      const [c, d, n, af, oc] = await Promise.all([
+      const [c, d] = await Promise.all([
         contactsApi.get(cid),
         contactsApi.listDates(cid),
-        contactsApi.listNotes(cid),
-        contactsApi.listAcademic(cid),
-        contactsApi.listOccupations(cid),
       ])
-      setContact(c); setDates(d); setNotes(n); setAcademicFormations(af); setOccupations(oc)
-    } finally { setLoading(false) }
+      setContact(c); setDates(d); setAcademicFormations(c.academicFormations ?? [])
+    } catch { setContact(null) } finally { setLoading(false) }
   }
 
   useEffect(() => { load(); groupsApi.list().then(setGroups) }, [cid])
@@ -175,7 +168,7 @@ export default function ContactDetailPage() {
   async function saveDate() {
     if (!newDate.date) return
     setSaving(true)
-    try { await contactsApi.createDate(cid, newDate); setDateModal(false); setNewDate({ date: '', type: 'ANIVERSARIO', description: '', recurring: true }); setDateWarning(''); await load() }
+    try { await contactsApi.createDate(cid, newDate); setDateModal(false); setNewDate({ date: '', type: 'ANIVERSARIO', description: '' }); await load() }
     finally { setSaving(false) }
   }
 
@@ -202,13 +195,6 @@ export default function ContactDetailPage() {
     } finally { setSaving(false) }
   }
 
-  async function saveNote() {
-    if (!newNote.trim()) return
-    setSaving(true)
-    try { await contactsApi.createNote(cid, newNote); setNoteModal(false); setNewNote(''); await load() }
-    finally { setSaving(false) }
-  }
-
   async function toggleGroup(g: Group) {
     const inGroup = contact!.groups.some(cg => cg.id === g.id)
     if (inGroup) await groupsApi.removeContact(g.id, cid)
@@ -218,8 +204,9 @@ export default function ContactDetailPage() {
   }
 
   if (loading) return <div className="flex justify-center py-16"><Spinner size="lg" /></div>
-  if (!contact) return null
+  if (!contact) return <p role="alert">Contato indisponível. <Link className="underline" to="/contacts">Voltar aos contatos</Link></p>
 
+  const occupations = contact.occupations ?? []
   const bdNext   = nextBirthday(contact.birthdate)
   const celebKeys = contact.celebrations ?? []
   const celebMeta = SPECIAL_DATE_CATALOG.filter(d => celebKeys.includes(d.key))
@@ -259,7 +246,6 @@ export default function ContactDetailPage() {
                     : null
                 })()}
               </div>
-              {contact.nickname && <p className="text-sm text-gray-400 italic mt-0.5">"{contact.nickname}"</p>}
             </div>
           </div>
 
@@ -345,11 +331,11 @@ export default function ContactDetailPage() {
         </div>
       )}
 
-      {(occupations.length > 0 || contact.profession || contact.company || contact.areaOfWork || contact.howWeMet) && (
+      {(occupations.length > 0 || contact.profession || contact.company || contact.areaOfWork) && (
         <div className="card p-5">
           <div className="flex items-center justify-between gap-3 mb-4">
             <h2 className="text-sm font-semibold text-gray-800 dark:text-gray-200 flex items-center gap-2">
-              <Briefcase size={14} className="text-primary-500" /> Trabalho e contexto
+              <Briefcase size={14} className="text-primary-500" /> Trabalho
             </h2>
             <Link to={`/contacts/${cid}/edit`} className="text-xs font-semibold text-primary-500 hover:underline">Editar</Link>
           </div>
@@ -391,9 +377,6 @@ export default function ContactDetailPage() {
                   <InfoRow icon={<Briefcase size={13} className="text-teal-500" />} label="Área de atuação" value={contact.areaOfWork} />
                 )}
               </>
-            )}
-            {contact.howWeMet && (
-              <InfoRow icon={<Heart size={13} className="text-red-400" />} label="Como se conheceram" value={contact.howWeMet} />
             )}
           </div>
         </div>
@@ -517,8 +500,7 @@ export default function ContactDetailPage() {
       {contact.address && Object.values(contact.address).some(v => v && typeof v === 'string') && (() => {
         const a = contact.address!
         const parts = [
-          a.street && a.number ? `${a.street}, ${a.number}` : a.street,
-          a.neighborhood,
+          a.street,
           a.city,
           a.state,
           a.zip,
@@ -541,10 +523,9 @@ export default function ContactDetailPage() {
             <div className="text-sm text-gray-600 dark:text-gray-400 space-y-1">
               {a.street && (
                 <p className="font-semibold text-gray-800 dark:text-gray-200">
-                  {a.street}{a.number ? `, ${a.number}` : ''}
+                  {a.street}
                 </p>
               )}
-              {a.neighborhood && <p>{a.neighborhood}</p>}
               {a.city && <p>{a.city}{a.state ? ` — ${a.state}` : ''}</p>}
               {a.zip && <p className="text-xs font-mono">CEP {a.zip}</p>}
               {a.country && a.country !== 'Brasil' && <p className="text-xs">{a.country}</p>}
@@ -592,7 +573,7 @@ export default function ContactDetailPage() {
                   <p className="text-sm font-medium text-gray-800 dark:text-gray-200 truncate">{d.description || DATE_TYPES.find(t => t.value === d.type)?.label || d.type}</p>
                   <p className="text-xs text-gray-400">{d.recurring ? 'Recorrente' : 'Uma vez'}</p>
                 </div>
-                <button onClick={() => contactsApi.deleteDate(d.id).then(() => setDates(x => x.filter(i => i.id !== d.id)))}
+                <button onClick={() => contactsApi.deleteDate(d.id).then(load)}
                   className="opacity-0 group-hover:opacity-100 p-1.5 text-gray-400 hover:text-danger-500 transition-all rounded-lg hover:bg-danger-500/10 shrink-0">
                   <Trash2 size={12} />
                 </button>
@@ -650,28 +631,11 @@ export default function ContactDetailPage() {
       <div className="card p-5">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-sm font-semibold text-gray-800 dark:text-gray-200 flex items-center gap-2">
-            <FileText size={14} className="text-primary-500" /> Notas
-            {notes.length > 0 && <span className="text-xs font-normal bg-light-hover dark:bg-dark-hover text-gray-400 px-1.5 py-0.5 rounded-full">{notes.length}</span>}
+            <FileText size={14} className="text-primary-500" /> Contexto e notas
           </h2>
-          <Button variant="ghost" size="sm" icon={<Plus size={13} />} onClick={() => setNoteModal(true)}>Adicionar</Button>
+          <Link className="text-xs font-semibold text-primary-500" to={`/contacts/${cid}/edit`}>Editar</Link>
         </div>
-        {notes.length === 0 ? (
-          <p className="text-xs text-gray-400">Nenhuma nota cadastrada.</p>
-        ) : (
-          <div className="space-y-2">
-            {notes.map(n => (
-              <div key={n.id}
-                className="p-4 bg-light-hover dark:bg-dark-hover rounded-xl relative group border border-transparent hover:border-light-border dark:hover:border-dark-border transition-all">
-                <p className="text-sm text-gray-700 dark:text-gray-300 whitespace-pre-wrap leading-relaxed pr-6">{n.content}</p>
-                <p className="text-xs text-gray-400 mt-2">{fmt(n.createdAt, "d MMM yyyy")}</p>
-                <button onClick={() => contactsApi.deleteNote(n.id).then(() => setNotes(x => x.filter(i => i.id !== n.id)))}
-                  className="absolute top-3 right-3 opacity-0 group-hover:opacity-100 p-1.5 text-gray-400 hover:text-danger-500 transition-all rounded-lg hover:bg-danger-500/10">
-                  <X size={13} />
-                </button>
-              </div>
-            ))}
-          </div>
-        )}
+        <p className="text-sm whitespace-pre-wrap break-words">{contact.notes || 'Nenhuma nota cadastrada.'}</p>
       </div>
 
       <Modal open={dateModal} onClose={() => setDateModal(false)} title="Adicionar data importante" size="sm">
@@ -679,22 +643,12 @@ export default function ContactDetailPage() {
           <Input label="Data" type="date" value={newDate.date} onChange={e => setNewDate(d => ({ ...d, date: e.target.value }))} />
           <Select label="Tipo" options={DATE_TYPES} value={newDate.type} onChange={e => setNewDate(d => ({ ...d, type: e.target.value }))} />
           <Input label="Descrição" placeholder="Ex: 30 anos..." value={newDate.description} onChange={e => setNewDate(d => ({ ...d, description: e.target.value }))} />
-          <label className="flex items-center gap-2.5 cursor-pointer">
-            <input type="checkbox" checked={newDate.recurring} onChange={e => { setNewDate(d => ({ ...d, recurring: e.target.checked })); setDateWarning('') }} className="w-4 h-4 accent-primary-500 rounded" />
-            <span className="text-sm text-gray-700 dark:text-gray-300">Recorrente (todo ano)</span>
-          </label>
-          {dateWarning && (
-            <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl px-3 py-2.5 text-xs text-amber-600 dark:text-amber-400">
-              ⚠️ {dateWarning}
-            </div>
-          )}
+          <p className="text-xs text-gray-500 dark:text-gray-400">
+            {['ANIVERSARIO', 'CASAMENTO'].includes(newDate.type) ? 'Repete todos os anos.' : 'Ocorre uma vez.'}
+          </p>
           <div className="flex gap-2 justify-end">
-            <Button variant="secondary" onClick={() => { setDateModal(false); setDateWarning('') }}>Cancelar</Button>
-            {dateWarning ? (
-              <Button onClick={saveDate} loading={saving}>Salvar assim mesmo</Button>
-            ) : (
-              <Button onClick={saveDate} loading={saving} disabled={!newDate.date}>Salvar</Button>
-            )}
+            <Button variant="secondary" onClick={() => setDateModal(false)}>Cancelar</Button>
+            <Button onClick={saveDate} loading={saving} disabled={!newDate.date || !newDate.type}>Salvar</Button>
           </div>
         </div>
       </Modal>
@@ -713,16 +667,6 @@ export default function ContactDetailPage() {
           <div className="flex gap-2 justify-end">
             <Button variant="secondary" onClick={() => { setAcademicModal(false); setEditingAcademic(null) }}>Cancelar</Button>
             <Button onClick={saveAcademic} loading={saving} disabled={!academicForm.level}>Salvar</Button>
-          </div>
-        </div>
-      </Modal>
-
-      <Modal open={noteModal} onClose={() => setNoteModal(false)} title="Adicionar nota" size="sm">
-        <div className="space-y-4">
-          <Textarea label="Nota" placeholder="Escreva sua observação..." rows={5} value={newNote} onChange={e => setNewNote(e.target.value)} autoFocus />
-          <div className="flex gap-2 justify-end">
-            <Button variant="secondary" onClick={() => setNoteModal(false)}>Cancelar</Button>
-            <Button onClick={saveNote} loading={saving} disabled={!newNote.trim()}>Salvar</Button>
           </div>
         </div>
       </Modal>
