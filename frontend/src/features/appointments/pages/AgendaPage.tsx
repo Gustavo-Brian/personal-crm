@@ -36,13 +36,10 @@ export default function AgendaPage() {
   const Page = agendaTabs.find(tab => tab.path === pathname.replace(/\/$/, ''))?.page ?? AppointmentsPage
   return (
     <div className="space-y-5">
-      <h1 className="text-xl font-bold">Agenda</h1>
-      <nav aria-label="Agenda" className="flex flex-wrap gap-2">
+      <h1>Agenda</h1>
+      <nav aria-label="Agenda" className="flex flex-wrap gap-1 pb-3 border-b border-light-border dark:border-dark-border">
         {agendaTabs.map(({ path, label }) => (
-          <NavLink key={path} end to={path} className={({ isActive }) =>
-            `rounded-xl px-3 py-2 text-xs font-semibold ${isActive ? 'bg-primary-500 text-white' : 'bg-light-hover dark:bg-dark-hover'}`}>
-            {label}
-          </NavLink>
+          <NavLink key={path} end to={path} className="chip">{label}</NavLink>
         ))}
       </nav>
       <Page />

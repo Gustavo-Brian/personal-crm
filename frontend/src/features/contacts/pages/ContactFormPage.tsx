@@ -1,3 +1,4 @@
+import axios from 'axios'
 import { failureMessage } from '../../../core/api/client'
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
@@ -64,12 +65,12 @@ function Section({ icon, title, children, optional = false }: {
     </span>
   )
   if (optional) return (
-    <details className="card p-4">
-      <summary className="cursor-pointer">{heading}</summary>
+    <details className="card p-4 sm:p-5">
+      <summary className="cursor-pointer rounded-lg marker:text-primary-500">{heading}</summary>
       <div className="pt-4">{children}</div>
     </details>
   )
-  return <section className="card p-4"><h2 className="mb-3">{heading}</h2>{children}</section>
+  return <section className="card p-4 sm:p-5"><h2 className="mb-3">{heading}</h2>{children}</section>
 }
 
 type FormData = {
@@ -96,6 +97,7 @@ export default function ContactFormPage() {
   const isEdit = Boolean(id)
   const navigate = useNavigate()
   const [loading, setLoading]             = useState(isEdit)
+  const [conflict, setConflict] = useState(false)
   const [saveError, setSaveError] = useState('')
   const [version, setVersion] = useState<number>()
   const [saving, setSaving]               = useState(false)
@@ -134,6 +136,7 @@ export default function ContactFormPage() {
     if (!isEdit) return
     let active = true
     setLoading(true)
+    setConflict(false)
     setVersion(undefined)
     setSaveError('')
     contactsApi.get(Number(id)).then(c => {
@@ -253,6 +256,7 @@ export default function ContactFormPage() {
   }
 
   async function onSubmit(data: FormData) {
+    if (saving || conflict) return
     setSaveError('')
     const invalidOccupation = data.occupations.some(o => !o.title.trim() &&
       (o.recordId || o.organization || o.area || o.description || o.startYear || o.endYear))
@@ -307,6 +311,7 @@ export default function ContactFormPage() {
         navigate(`/contacts/${created.id}`, { replace: true })
       }
     } catch (error) {
+      setConflict(axios.isAxiosError(error) && error.response?.status === 409)
       setSaveError(failureMessage(error))
     } finally { setSaving(false) }
   }
@@ -315,12 +320,12 @@ export default function ContactFormPage() {
   if (loading) return <div className="flex justify-center py-16"><Spinner size="lg" /></div>
 
   return (
-    <div className="max-w-2xl mx-auto animate-fade-in">
+    <div className="max-w-2xl mx-auto">
       <div className="flex items-center gap-3 mb-6">
-        <button onClick={() => navigate(-1)} className="btn-ghost p-2 -ml-2"><ArrowLeft size={16} /></button>
+        <button aria-label="Voltar" onClick={() => navigate(-1)} className="btn-ghost p-2 -ml-2"><ArrowLeft size={16} /></button>
         <div>
-          <h1 className="text-xl font-bold text-gray-900 dark:text-gray-100">
-            {isEdit ? 'Editar Contato' : 'Novo Contato'}
+          <h1>
+            {isEdit ? 'Editar contato' : 'Novo contato'}
           </h1>
           <p className="text-xs text-gray-400 mt-0.5">Informe o nome. Os demais campos são opcionais.</p>
         </div>
@@ -345,12 +350,12 @@ export default function ContactFormPage() {
         <Section icon={<Phone size={14} />} title="Telefones">
           <div className="space-y-2">
             {phonesField.fields.map((field, i) => (
-              <div key={field.id} className="flex gap-2 items-center">
-                <Input className="flex-1" placeholder="(11) 99999-0000" {...register(`phones.${i}.phone`)} />
-                <select className="input w-32 shrink-0" {...register(`phones.${i}.type`)}>
+              <div key={field.id} className="grid grid-cols-[1fr_auto] sm:grid-cols-[1fr_9rem_auto] gap-2 items-center">
+                <div className="col-span-2 sm:col-span-1"><Input aria-label={`Telefone ${i + 1}`} type="tel" placeholder="(11) 99999-0000" {...register(`phones.${i}.phone`)} /></div>
+                <select aria-label={`Tipo de telefone ${i + 1}`} className="input" {...register(`phones.${i}.type`)}>
                   {PHONE_TYPES.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
                 </select>
-                <button type="button" onClick={() => phonesField.remove(i)}
+                <button type="button" aria-label={`Remover telefone ${i + 1}`} onClick={() => phonesField.remove(i)}
                   className="p-2 text-gray-400 hover:text-danger-500 transition-colors rounded-lg hover:bg-danger-500/10 shrink-0">
                   <Trash2 size={14} />
                 </button>
@@ -363,7 +368,7 @@ export default function ContactFormPage() {
               </Button>
               <label className="flex items-center gap-2 cursor-pointer text-xs text-gray-500 dark:text-gray-400">
                 <input type="checkbox" checked={phoneSynced} onChange={e => setPhoneSynced(e.target.checked)}
-                  className="w-3.5 h-3.5 accent-primary-500 rounded" />
+                  className="w-6 h-6 shrink-0 rounded" />
                 Sincronizar com WhatsApp
               </label>
             </div>
@@ -376,12 +381,12 @@ export default function ContactFormPage() {
               <p className="text-xs text-gray-400 mb-2">Nenhum email adicionado.</p>
             )}
             {emailsField.fields.map((field, i) => (
-              <div key={field.id} className="flex gap-2 items-center">
-                <Input className="flex-1" type="email" placeholder="email@exemplo.com" {...register(`emails.${i}.email`)} />
-                <select className="input w-32 shrink-0" {...register(`emails.${i}.type`)}>
+              <div key={field.id} className="grid grid-cols-[1fr_auto] sm:grid-cols-[1fr_9rem_auto] gap-2 items-center">
+                <div className="col-span-2 sm:col-span-1"><Input aria-label={`E-mail ${i + 1}`} type="email" placeholder="email@exemplo.com" {...register(`emails.${i}.email`)} /></div>
+                <select aria-label={`Tipo de e-mail ${i + 1}`} className="input" {...register(`emails.${i}.type`)}>
                   {EMAIL_TYPES.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
                 </select>
-                <button type="button" onClick={() => emailsField.remove(i)}
+                <button type="button" aria-label={`Remover e-mail ${i + 1}`} onClick={() => emailsField.remove(i)}
                   className="p-2 text-gray-400 hover:text-danger-500 transition-colors rounded-lg hover:bg-danger-500/10 shrink-0">
                   <Trash2 size={14} />
                 </button>
@@ -400,7 +405,7 @@ export default function ContactFormPage() {
             <div>
               <Input label="Cidade" placeholder="Cidade" {...register('address.city')} />
             </div>
-            <div className="grid grid-cols-3 gap-4">
+            <div className="grid sm:grid-cols-3 gap-4">
               <Input label="Estado" placeholder="SP" {...register('address.state')} />
               <Input label="CEP" placeholder="00000-000" {...register('address.zip')} />
               <Input label="País" placeholder="Brasil" {...register('address.country')} />
@@ -429,7 +434,7 @@ export default function ContactFormPage() {
                   <Input label="Ano de término" type="number" placeholder="Em branco se atual" {...register(`occupations.${i}.endYear`)} />
                 </div>
                 <label className="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
-                  <input type="checkbox" className="w-3.5 h-3.5 accent-primary-500 rounded" {...register(`occupations.${i}.currentRole`)} />
+                  <input type="checkbox" className="w-6 h-6 shrink-0 rounded" {...register(`occupations.${i}.currentRole`)} />
                   Trabalho atual
                 </label>
                 <Input label="Observação" placeholder="Ex: projeto, área, responsabilidade principal..." {...register(`occupations.${i}.description`)} />
@@ -497,7 +502,7 @@ export default function ContactFormPage() {
             </div>
             <Input label="LinkedIn" placeholder="linkedin.com/in/usuario" {...register('linkedin')} />
             <p className="text-xs text-gray-400">
-              💡 WhatsApp é sincronizado automaticamente com o primeiro telefone. Desmarque a opção na seção de telefones para editar manualmente.
+              Para editar o WhatsApp separadamente, desmarque a sincronização em Telefones.
             </p>
           </div>
         </Section>
@@ -510,18 +515,17 @@ export default function ContactFormPage() {
             {SPECIAL_DATE_CATALOG.map(sd => {
               const active = celebrations.has(sd.key)
               return (
-                <button key={sd.key} type="button" onClick={() => toggleCelebration(sd.key)}
-                  className={`flex items-center gap-3 p-3 rounded-xl border text-left transition-all ${
+                <button key={sd.key} aria-pressed={active} type="button" onClick={() => toggleCelebration(sd.key)}
+                  className={`flex items-center gap-3 p-3 rounded-xl border text-left transition-colors ${
                     active
-                      ? 'border-primary-500/50 bg-primary-500/8 dark:bg-primary-500/10'
+                      ? 'border-primary-500/50 tint'
                       : 'border-light-border dark:border-dark-border hover:border-gray-400 dark:hover:border-gray-500'
                   }`}>
-                  <span className="text-xl shrink-0">{sd.emoji}</span>
                   <p className={`text-sm font-medium flex-1 ${active ? 'text-primary-600 dark:text-primary-400' : 'text-gray-700 dark:text-gray-300'}`}>
                     {sd.name}
                   </p>
-                  <div className={`w-4 h-4 rounded-full border-2 shrink-0 transition-all ${
-                    active ? 'bg-primary-500 border-primary-500' : 'border-gray-300 dark:border-gray-600'
+                  <div className={`w-4 h-4 rounded-full border-2 shrink-0 transition-colors ${
+                    active ? 'bg-[var(--accent)] border-[var(--accent)]' : 'border-[var(--field)]'
                   }`} />
                 </button>
               )
@@ -529,13 +533,19 @@ export default function ContactFormPage() {
           </div>
         </Section>
 
-        <div className="flex gap-3 justify-end pb-4">
+        <div className="form-actions pb-4">
           <Button type="button" variant="secondary" onClick={() => navigate(-1)}>Cancelar</Button>
-          <Button type="submit" loading={saving} icon={<Save size={14} />}>
+          <Button type="submit" disabled={conflict} loading={saving} icon={<Save size={14} />}>
             {isEdit ? 'Salvar alterações' : 'Criar contato'}
           </Button>
         </div>
-        {saveError && <p role="alert" className="text-sm text-danger-500">{saveError} <button type="button" className="underline" onClick={() => window.location.reload()}>Recarregar ficha</button></p>}
+        {saveError && <div role="alert" className="notice">
+          {conflict ? <>
+            <p className="font-semibold">Conflito de edição</p>
+            <p>Outra edição foi salva. Seu rascunho continua nesta tela. Copie o que quiser manter antes de recarregar.</p>
+            <button type="button" className="underline mt-2" onClick={() => window.location.reload()}>Recarregar ficha e descartar rascunho</button>
+          </> : saveError}
+        </div>}
       </form>
     </div>
   )

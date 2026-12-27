@@ -9,7 +9,6 @@ import {
   Search,
   Tags,
   Trash2,
-  Users,
 } from 'lucide-react'
 import { contactsApi } from '../../contacts/api'
 import type { Contact } from '../../contacts/types'
@@ -18,6 +17,8 @@ import {
   Button,
   EmptyState,
   Input,
+  SearchInput,
+  Select,
   Modal,
   Spinner,
   Textarea,
@@ -25,6 +26,7 @@ import {
 import { groupsApi, type GroupPayload } from '../api'
 import type { Group } from '../types'
 
+const colorNames = ['Azul', 'Violeta', 'Verde', 'Âmbar', 'Vermelho', 'Ciano', 'Laranja', 'Rosa', 'Índigo', 'Turquesa']
 const COLORS = [
   '#3B82F6',
   '#8B5CF6',
@@ -99,114 +101,40 @@ function GroupCard({
   })
 
   return (
-    <div className="card overflow-hidden">
-      <div className="flex">
-        <div className="w-1 shrink-0" style={{ backgroundColor: group.color }} />
-        <div className="flex-1 min-w-0">
-          <div className="p-4 flex items-center gap-3">
-            <div
-              className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0"
-              style={{ backgroundColor: `${group.color}18`, border: `1.5px solid ${group.color}35` }}
-            >
-              <Tags size={18} style={{ color: group.color }} />
-            </div>
-
-            <div className="flex-1 min-w-0">
-              <h3 className="text-sm font-bold text-gray-900 dark:text-gray-100 truncate">{group.name}</h3>
-              {group.description && (
-                <p className="text-xs text-gray-500 dark:text-gray-400 truncate mt-0.5">{group.description}</p>
-              )}
-              <div className="flex items-center gap-1.5 mt-1">
-                <Users size={11} className="text-gray-400 shrink-0" />
-                <span className="text-xs text-gray-400">
-                  {group.contactCount} contato{group.contactCount !== 1 ? 's' : ''}
-                </span>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-1 shrink-0">
-              <button
-                onClick={() => onEdit(group)}
-                className="w-9 h-9 flex items-center justify-center rounded-xl text-gray-400 hover:text-primary-500 hover:bg-primary-500/10 transition-colors"
-                title="Editar"
-              >
-                <Edit3 size={15} />
-              </button>
-              <button
-                onClick={() => onDelete(group)}
-                className="w-9 h-9 flex items-center justify-center rounded-xl text-gray-400 hover:text-danger-500 hover:bg-danger-500/10 transition-colors"
-                title="Excluir"
-              >
-                <Trash2 size={15} />
-              </button>
-              <button
-                onClick={toggleExpanded}
-                className="w-9 h-9 flex items-center justify-center rounded-xl transition-colors"
-                style={{
-                  backgroundColor: expanded ? `${group.color}18` : undefined,
-                  color: expanded ? group.color : '#9CA3AF',
-                }}
-                title={expanded ? 'Recolher' : 'Ver contatos'}
-              >
-                {expanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-              </button>
-            </div>
-          </div>
-
-          {expanded && (
-            <div className="border-t border-light-border dark:border-dark-border">
-              {loadingContacts ? (
-                <div className="flex justify-center py-6"><Spinner /></div>
-              ) : contacts.length === 0 ? (
-                <div className="px-4 py-5 text-center">
-                  <Users size={28} className="mx-auto text-gray-300 dark:text-gray-600 mb-2" />
-                  <p className="text-xs text-gray-400">Nenhum contato neste grupo.</p>
-                </div>
-              ) : (
-                <div className="px-4 py-3 space-y-2">
-                  {contacts.length > 3 && (
-                    <div className="relative">
-                      <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
-                      <input
-                        className="input pl-8 text-xs py-1.5"
-                        placeholder="Buscar contato..."
-                        value={contactSearch}
-                        onChange={(event) => setContactSearch(event.target.value)}
-                      />
-                    </div>
-                  )}
-
-                  <div className="space-y-1">
-                    {visibleContacts.map((contact) => (
-                      <Link
-                        key={contact.id}
-                        to={`/contacts/${contact.id}`}
-                        className="flex items-center gap-3 px-2 py-2 rounded-lg hover:bg-light-hover dark:hover:bg-dark-hover transition-colors"
-                      >
-                        <Avatar name={contact.fullName} size="sm" />
-                        <div className="flex-1 min-w-0">
-                          <p className="text-sm font-medium text-gray-800 dark:text-gray-100 truncate">
-                            {contact.fullName}
-                          </p>
-                          {contact.phones[0] && (
-                            <p className="text-xs text-gray-400 truncate">{contact.phones[0].phone}</p>
-                          )}
-                        </div>
-                        <span className="text-xs text-primary-500 shrink-0">Ver</span>
-                      </Link>
-                    ))}
-                  </div>
-
-                  {contactSearch && visibleContacts.length === 0 && (
-                    <p className="text-xs text-gray-400 text-center py-3">Nenhum contato encontrado.</p>
-                  )}
-                </div>
-              )}
-            </div>
-          )}
-        </div>
+    <li className="py-2 px-3 sm:px-5">
+      <div className="flex items-center gap-1">
+        <button className="flex items-center gap-3 py-3 text-left flex-1 min-w-0 hover:text-primary-500"
+          disabled={loadingContacts} aria-expanded={expanded} onClick={toggleExpanded}>
+          <span className="dot" style={{ backgroundColor: group.color }} />
+          <span className="min-w-0 flex-1">
+            <span className="block font-semibold text-[0.96rem]">{group.name}</span>
+            {group.description && <span className="block muted mt-1">{group.description}</span>}
+            <span className="muted text-xs sm:hidden">{group.contactCount} {group.contactCount === 1 ? 'contato' : 'contatos'}</span>
+          </span>
+          <span className="muted hidden sm:block">{group.contactCount} {group.contactCount === 1 ? 'contato' : 'contatos'}</span>
+          {loadingContacts ? <Spinner size="sm" /> : expanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+        </button>
+        <button className="icon-button sm:ml-4" aria-label={'Editar grupo ' + group.name} onClick={() => onEdit(group)}><Edit3 size={16} /></button>
+        <button className="icon-button" aria-label={'Excluir grupo ' + group.name} onClick={() => onDelete(group)}><Trash2 size={16} /></button>
       </div>
-    </div>
+      {expanded && (
+        <div className="pb-3 sm:pl-6">
+          {contacts.length > 0 && <SearchInput placeholder="Buscar no grupo" value={contactSearch} onChange={setContactSearch} />}
+          <ul className="grid sm:grid-cols-2 gap-1">
+            {visibleContacts.map(c => (
+              <li key={c.id}>
+                <Link className="flex items-center gap-2 p-2 rounded-lg hover:bg-light-hover dark:hover:bg-dark-hover" to={`/contacts/${c.id}`}>
+                  <Avatar name={c.fullName} size="sm" />
+                  <span>{c.fullName}<span className="block muted text-xs">{c.phones[0]?.phone || c.emails[0]?.email}</span></span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          {!visibleContacts.length && <p role="status" className="muted py-2">{contacts.length ? 'Nenhum resultado.' : 'Grupo sem contatos.'}</p>}
+          <p className="muted text-[0.8125rem] mt-1">Para mudar os vínculos, abra a ficha em <Link to="/contacts" className="accent underline">Contatos</Link> e escolha Gerenciar grupos.</p>
+        </div>
+      )}
+    </li>
   )
 }
 
@@ -271,7 +199,7 @@ export default function GroupsPage() {
   }
 
   async function save() {
-    if (!form.name.trim()) return
+    if (saving || !form.name.trim()) return
     setSaving(true)
     try {
       if (editing) {
@@ -279,6 +207,7 @@ export default function GroupsPage() {
       } else {
         await groupsApi.create(form)
       }
+      setSearch('')
       setModalOpen(false)
       await load()
     } catch (error) {
@@ -307,48 +236,20 @@ export default function GroupsPage() {
   if (loadFailed) return <p role="alert">Falha ao carregar. <button className="underline" onClick={load}>Tentar novamente</button></p>
 
   return (
-    <div className="space-y-4 animate-fade-in">
-      <div className="flex items-center justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="text-xl font-bold text-gray-900 dark:text-gray-100">Grupos</h1>
-          <p className="text-xs text-gray-400 mt-0.5">
-            {groups.length} grupo{groups.length !== 1 ? 's' : ''} · {totalLinks} vínculo{totalLinks !== 1 ? 's' : ''}
-          </p>
-        </div>
-        <div className="flex items-center gap-2 shrink-0">
-          <Button icon={<Plus size={14} />} size="sm" onClick={openNew}>Novo</Button>
-        </div>
-      </div>
-
+    <div className="space-y-4">
+      <header className="page-heading">
+        <h1>Grupos</h1>
+        <Button icon={<Plus size={16} />} onClick={openNew}>Novo grupo</Button>
+      </header>
       {!loading && groups.length > 0 && (
-        <div className="space-y-3">
-          <div className="relative">
-            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
-            <input
-              className="input pl-9 text-sm w-full"
-              placeholder="Buscar grupo..."
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-            />
+        <>
+          <div className="grid sm:grid-cols-[1fr_12rem] gap-3">
+            <SearchInput placeholder="Buscar grupo" value={search} onChange={setSearch} />
+            <Select allowEmpty={false} aria-label="Ordenar grupos" options={SORT_OPTIONS} value={sort} onChange={e => setSort(e.target.value as SortOption)} />
           </div>
-          <div className="flex flex-wrap gap-2">
-            {SORT_OPTIONS.map((option) => (
-              <button
-                key={option.value}
-                onClick={() => setSort(option.value)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors ${
-                  sort === option.value
-                    ? 'border-primary-500 bg-primary-500/10 text-primary-500'
-                    : 'border-light-border dark:border-dark-border text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'
-                }`}
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
-        </div>
+          <p className="muted" role="status">{groups.length} {groups.length === 1 ? 'grupo' : 'grupos'} · {totalLinks} {totalLinks === 1 ? 'vínculo' : 'vínculos'}</p>
+        </>
       )}
-
       {loading ? (
         <div className="flex justify-center py-16"><Spinner size="lg" /></div>
       ) : groups.length === 0 ? (
@@ -363,7 +264,7 @@ export default function GroupsPage() {
           title="Nenhum resultado"
         />
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <ul className="card row-list">
           {displayedGroups.map((group) => (
             <GroupCard
               key={group.id}
@@ -372,18 +273,18 @@ export default function GroupsPage() {
               onDelete={setDeleteTarget}
             />
           ))}
-        </div>
+        </ul>
       )}
 
       <Modal
         open={modalOpen}
-        onClose={() => setModalOpen(false)}
+        onClose={() => !saving && setModalOpen(false)}
         title={editing ? 'Editar grupo' : 'Novo grupo'}
         size="sm"
       >
         <div className="space-y-4">
           <Input
-            label="Nome"
+            label="Nome" required maxLength={120}
             placeholder="Família, amigos, vizinhos..."
             value={form.name}
             onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))}
@@ -391,47 +292,27 @@ export default function GroupsPage() {
             autoFocus
           />
           <Textarea
-            label="Descrição"
+            label="Descrição" maxLength={500}
             placeholder="Opcional"
             rows={3}
             value={form.description}
             onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))}
           />
-          <div>
-            <label className="label">Cor</label>
-            <div className="flex gap-2 flex-wrap">
-              {COLORS.map((color) => (
-                <button
-                  key={color}
-                  type="button"
-                  onClick={() => setForm((current) => ({ ...current, color }))}
-                  className="w-8 h-8 rounded-full transition-transform hover:scale-110"
-                  style={{
-                    backgroundColor: color,
-                    outline: form.color === color ? `3px solid ${color}` : 'none',
-                    outlineOffset: '2px',
-                  }}
-                  title={color}
-                />
+          <fieldset>
+            <legend className="label">Cor do grupo</legend>
+            <div className="flex flex-wrap gap-2">
+              {COLORS.map((color, i) => (
+                <button key={color} type="button" aria-label={colorNames[i]} title={colorNames[i]}
+                  aria-pressed={form.color === color}
+                  onClick={() => setForm(current => ({ ...current, color }))}
+                  className="w-8 h-8 rounded-full p-1 border-2 border-transparent aria-pressed:border-current">
+                  <span className="block w-full h-full rounded-full" style={{ backgroundColor: color }} />
+                </button>
               ))}
             </div>
-          </div>
-          <div className="bg-light-hover dark:bg-dark-hover rounded-xl px-4 py-3 flex items-center gap-3">
-            <div
-              className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
-              style={{ backgroundColor: `${form.color}20`, border: `1.5px solid ${form.color}40` }}
-            >
-              <Tags size={15} style={{ color: form.color }} />
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-semibold text-gray-800 dark:text-gray-200 truncate">
-                {form.name || 'Grupo'}
-              </p>
-              {form.description && <p className="text-xs text-gray-400 truncate">{form.description}</p>}
-            </div>
-          </div>
-          <div className="flex gap-2 justify-end pt-1">
-            <Button variant="secondary" onClick={() => setModalOpen(false)}>Cancelar</Button>
+          </fieldset>
+          <div className="form-actions">
+            <Button variant="secondary" disabled={saving} onClick={() => setModalOpen(false)}>Cancelar</Button>
             <Button onClick={save} loading={saving} disabled={!form.name.trim()}>
               {editing ? 'Salvar' : 'Criar'}
             </Button>
@@ -439,7 +320,7 @@ export default function GroupsPage() {
         </div>
       </Modal>
 
-      <Modal open={!!deleteTarget} onClose={() => setDeleteTarget(null)} title="Excluir grupo" size="sm">
+      <Modal open={!!deleteTarget} onClose={() => !deleting && setDeleteTarget(null)} title="Excluir grupo" size="sm">
         {deleteTarget && (
           <div className="space-y-4">
             <div className="flex items-center gap-3 p-4 bg-danger-500/5 border border-danger-500/20 rounded-xl">
@@ -460,7 +341,7 @@ export default function GroupsPage() {
               Os contatos permanecem cadastrados após a exclusão do grupo.
             </p>
             <div className="flex gap-2 justify-end">
-              <Button variant="secondary" onClick={() => setDeleteTarget(null)}>Cancelar</Button>
+              <Button variant="secondary" disabled={deleting} onClick={() => setDeleteTarget(null)}>Cancelar</Button>
               <Button variant="danger" onClick={confirmDelete} loading={deleting}>Excluir</Button>
             </div>
           </div>

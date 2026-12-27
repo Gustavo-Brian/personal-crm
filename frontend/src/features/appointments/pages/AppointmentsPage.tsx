@@ -2,13 +2,11 @@ import { reportFailure } from '../../../core/api/client'
 import { useEffect, useMemo, useState } from 'react'
 import {
   CalendarCheck,
-  Clock,
   Edit3,
   MapPin,
   Plus,
   Search,
   Trash2,
-  UserRound,
 } from 'lucide-react'
 import { format, isPast, isToday, isValid, parseISO } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
@@ -19,11 +17,13 @@ import {
   Button,
   EmptyState,
   Input,
+  SearchInput,
   Modal,
   Select,
   Spinner,
   Textarea,
 } from '../../../core/components/ui'
+import { AppointmentTime } from '../AppointmentTime'
 import { appointmentsApi } from '../api'
 import type { Appointment, AppointmentRequest } from '../types'
 
@@ -59,7 +59,7 @@ function parseAppointmentDate(value?: string) {
 
 function formatDateTime(value?: string) {
   const date = parseAppointmentDate(value)
-  return date ? format(date, "d 'de' MMMM 'às' HH:mm", { locale: ptBR }) : 'Sem data'
+  return date ? format(date, "EEE, dd/MM/yyyy 'às' HH:mm", { locale: ptBR }) : 'Sem data'
 }
 
 function appointmentState(appointment: Appointment) {
@@ -67,7 +67,7 @@ function appointmentState(appointment: Appointment) {
   if (!date) return { label: 'Sem data', className: 'text-gray-500', dot: 'bg-gray-400' }
   if (isToday(date)) return { label: 'Hoje', className: 'text-primary-600 dark:text-primary-400', dot: 'bg-primary-500' }
   if (isPast(date)) return { label: 'Passado', className: 'text-gray-500', dot: 'bg-gray-400' }
-  return { label: 'Agendado', className: 'text-amber-600 dark:text-amber-400', dot: 'bg-amber-400' }
+  return { label: 'Agendado', className: 'accent', dot: 'bg-amber-400' }
 }
 
 function toRequest(form: FormState): AppointmentRequest {
@@ -86,7 +86,7 @@ export default function AppointmentsPage() {
   const [contacts, setContacts] = useState<Contact[]>([])
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
-  const [filter, setFilter] = useState<FilterMode>('all')
+  const [filter, setFilter] = useState<FilterMode>('upcoming')
   const [modalOpen, setModalOpen] = useState(false)
   const [editing, setEditing] = useState<Appointment | null>(null)
   const [form, setForm] = useState<FormState>(EMPTY_FORM)
@@ -161,8 +161,10 @@ export default function AppointmentsPage() {
     setModalOpen(true)
   }
 
+  const invalidEnd = !!(form.endsAt && form.startsAt && form.endsAt <= form.startsAt)
+
   async function save() {
-    if (!form.title.trim() || !form.startsAt) return
+    if (saving || !form.title.trim() || !form.startsAt || invalidEnd) return
     setSaving(true)
     try {
       const contactName = contacts.find(c => c.id === Number(form.contactId))?.fullName
@@ -173,6 +175,9 @@ export default function AppointmentsPage() {
         const created = await appointmentsApi.create(toRequest(form))
         setAppointments((current) => [...current, { ...created, contactName }])
       }
+      const start = parseISO(form.startsAt)
+      if (filter !== 'all') setFilter(isPast(start) && !isToday(start) ? 'past' : 'upcoming')
+      setSearch('')
       setModalOpen(false)
     } catch (error) {
       reportFailure(error)
@@ -207,52 +212,21 @@ export default function AppointmentsPage() {
   if (loadFailed) return <p role="alert">Falha ao carregar. <button className="underline" onClick={load}>Tentar novamente</button></p>
 
   return (
-    <div className="space-y-4 animate-fade-in">
-      <div className="flex items-center justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="text-xl font-bold text-gray-900 dark:text-gray-100">Compromissos</h2>
-          <p className="text-xs text-gray-400 mt-0.5">
-            {appointments.length} compromisso{appointments.length !== 1 ? 's' : ''} · {upcomingCount} futuro{upcomingCount !== 1 ? 's' : ''}
-          </p>
-        </div>
-        <div className="flex items-center gap-2 shrink-0">
-          <Button icon={<Plus size={14} />} size="sm" onClick={openNew}>Novo</Button>
-        </div>
+    <div className="space-y-4">
+      <div className="page-heading">
+        <h2>Compromissos</h2>
+        <Button icon={<Plus size={16} />} onClick={openNew}>Novo compromisso</Button>
       </div>
-
-      {appointments.length > 0 && (
-        <div className="space-y-3">
-          <div className="relative">
-            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
-            <input
-              className="input pl-9 text-sm w-full"
-              placeholder="Buscar compromisso..."
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-            />
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {([
-              { key: 'all', label: 'Todos', count: appointments.length },
-              { key: 'upcoming', label: 'Futuros', count: upcomingCount },
-              { key: 'past', label: 'Passados', count: pastCount },
-            ] as const).map((item) => (
-              <button
-                key={item.key}
-                onClick={() => setFilter(item.key)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors ${
-                  filter === item.key
-                    ? 'border-primary-500 bg-primary-500/10 text-primary-500'
-                    : 'border-light-border dark:border-dark-border text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'
-                }`}
-              >
-                {item.label} · {item.count}
-              </button>
-            ))}
-          </div>
+      {appointments.length > 0 && <>
+        <SearchInput placeholder="Buscar compromisso" value={search} onChange={setSearch} />
+        <div className="flex flex-wrap gap-1" role="group" aria-label="Período">
+          {([
+            ['upcoming', 'Hoje e próximos', upcomingCount], ['past', 'Anteriores', pastCount], ['all', 'Todos', appointments.length],
+          ] as const).map(([key, label, count]) => (
+            <button className="chip" key={key} aria-pressed={filter === key} onClick={() => setFilter(key)}>{label} · {count}</button>
+          ))}
         </div>
-      )}
-
+      </>}
       {appointments.length === 0 ? (
         <EmptyState
           icon={<CalendarCheck size={40} />}
@@ -262,83 +236,43 @@ export default function AppointmentsPage() {
       ) : displayedAppointments.length === 0 ? (
         <EmptyState icon={<Search size={36} />} title="Nenhum resultado" />
       ) : (
-        <div className="space-y-2">
-          {displayedAppointments.map((appointment) => {
-            const state = appointmentState(appointment)
+        <ul className="card row-list">
+          {displayedAppointments.map(item => {
+            const state = appointmentState(item)
             return (
-              <div key={appointment.id} className="card p-4 border border-light-border dark:border-dark-border">
-                <div className="flex items-start gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-primary-500/10 text-primary-500 flex items-center justify-center shrink-0">
-                    <CalendarCheck size={17} />
+              <li key={item.id} className="flex items-start gap-3 sm:gap-5 p-3 sm:p-5">
+                <AppointmentTime value={item.startsAt} />
+                <div className="flex-1 min-w-0">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <h3 className="font-semibold text-base">{item.title}</h3>
+                    <span className={state.className + ' text-xs font-semibold'}>{state.label}</span>
                   </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="text-sm font-bold text-gray-900 dark:text-gray-100 break-words">{appointment.title}</h2>
-                      <span className={`inline-flex items-center gap-1 text-[10px] font-semibold ${state.className}`}>
-                        <span className={`w-1.5 h-1.5 rounded-full ${state.dot}`} />
-                        {state.label}
-                      </span>
-                    </div>
-                    <div className="mt-2 space-y-1.5 text-xs text-gray-500 dark:text-gray-400">
-                      <p className="flex items-center gap-2">
-                        <Clock size={13} className="text-gray-400 shrink-0" />
-                        <span>{formatDateTime(appointment.startsAt)}</span>
-                      </p>
-                      {appointment.endsAt && (
-                        <p className="flex items-center gap-2">
-                          <Clock size={13} className="text-gray-400 shrink-0" />
-                          <span>Termina em {formatDateTime(appointment.endsAt)}</span>
-                        </p>
-                      )}
-                      {appointment.location && (
-                        <p className="flex items-center gap-2">
-                          <MapPin size={13} className="text-gray-400 shrink-0" />
-                          <span className="break-words">{appointment.location}</span>
-                        </p>
-                      )}
-                      {appointment.contactName && (
-                        <p className="flex items-center gap-2">
-                          <UserRound size={13} className="text-gray-400 shrink-0" />
-                          <span className="break-words">{appointment.contactName}</span>
-                        </p>
-                      )}
-                    </div>
-                    {appointment.description && (
-                      <p className="mt-3 text-sm text-gray-600 dark:text-gray-300 break-words">{appointment.description}</p>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-1 shrink-0">
-                    <button
-                      onClick={() => openEdit(appointment)}
-                      className="w-8 h-8 rounded-xl flex items-center justify-center text-gray-400 hover:text-primary-500 hover:bg-primary-500/10 transition-colors"
-                      title="Editar"
-                    >
-                      <Edit3 size={14} />
-                    </button>
-                    <button
-                      onClick={() => setDeleteTarget(appointment)}
-                      className="w-8 h-8 rounded-xl flex items-center justify-center text-gray-400 hover:text-danger-500 hover:bg-danger-500/10 transition-colors"
-                      title="Excluir"
-                    >
-                      <Trash2 size={14} />
-                    </button>
-                  </div>
+                  <p className="mt-1 muted">{formatDateTime(item.startsAt)}
+                    {item.endsAt && ' até ' + (item.endsAt.slice(0, 10) === item.startsAt.slice(0, 10)
+                      ? item.endsAt.slice(11, 16) : formatDateTime(item.endsAt))}</p>
+                  {item.contactName && <p className="mt-2">{item.contactName}</p>}
+                  {item.location && <p className="flex items-center gap-1.5 muted mt-1"><MapPin size={14}/>{item.location}</p>}
+                  {item.description && <p className="mt-2 whitespace-pre-line muted">{item.description}</p>}
                 </div>
-              </div>
+                <div className="flex flex-col sm:flex-row">
+                  <button className="icon-button" aria-label={'Editar compromisso ' + item.title} onClick={() => openEdit(item)}><Edit3 size={16}/></button>
+                  <button className="icon-button" aria-label={'Excluir compromisso ' + item.title} onClick={() => setDeleteTarget(item)}><Trash2 size={16}/></button>
+                </div>
+              </li>
             )
           })}
-        </div>
+        </ul>
       )}
 
       <Modal
         open={modalOpen}
-        onClose={() => setModalOpen(false)}
+        onClose={() => !saving && setModalOpen(false)}
         title={editing ? 'Editar compromisso' : 'Novo compromisso'}
         size="sm"
       >
         <div className="space-y-4">
           <Input
-            label="Título"
+            label="Título" required maxLength={160}
             placeholder="Café, reunião, ligação..."
             value={form.title}
             onChange={(event) => setForm((current) => ({ ...current, title: event.target.value }))}
@@ -346,13 +280,13 @@ export default function AppointmentsPage() {
           />
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <Input
-              label="Início"
+              label="Início" required
               type="datetime-local"
               value={form.startsAt}
               onChange={(event) => setForm((current) => ({ ...current, startsAt: event.target.value }))}
             />
             <Input
-              label="Fim"
+              label="Fim" error={invalidEnd ? "O fim deve ser posterior ao início." : undefined}
               type="datetime-local"
               value={form.endsAt}
               onChange={(event) => setForm((current) => ({ ...current, endsAt: event.target.value }))}
@@ -365,28 +299,28 @@ export default function AppointmentsPage() {
             onChange={(event) => setForm((current) => ({ ...current, contactId: event.target.value }))}
           />
           <Input
-            label="Local"
+            label="Local" maxLength={255}
             placeholder="Online, escritório, cafeteria..."
             value={form.location}
             onChange={(event) => setForm((current) => ({ ...current, location: event.target.value }))}
           />
           <Textarea
-            label="Descrição"
+            label="Descrição" maxLength={1000}
             placeholder="Contexto, pauta ou observações"
             rows={4}
             value={form.description}
             onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))}
           />
-          <div className="flex gap-2 justify-end pt-1">
-            <Button variant="secondary" onClick={() => setModalOpen(false)}>Cancelar</Button>
-            <Button onClick={save} loading={saving} disabled={!form.title.trim() || !form.startsAt}>
+          <div className="form-actions">
+            <Button variant="secondary" disabled={saving} onClick={() => setModalOpen(false)}>Cancelar</Button>
+            <Button onClick={save} loading={saving} disabled={invalidEnd || !form.title.trim() || !form.startsAt}>
               {editing ? 'Salvar' : 'Criar'}
             </Button>
           </div>
         </div>
       </Modal>
 
-      <Modal open={!!deleteTarget} onClose={() => setDeleteTarget(null)} title="Excluir compromisso" size="sm">
+      <Modal open={!!deleteTarget} onClose={() => !deleting && setDeleteTarget(null)} title="Excluir compromisso" size="sm">
         {deleteTarget && (
           <div className="space-y-4">
             <div className="flex items-center gap-3 p-4 bg-danger-500/5 border border-danger-500/20 rounded-xl">
@@ -398,7 +332,7 @@ export default function AppointmentsPage() {
             </div>
             <p className="text-sm text-gray-600 dark:text-gray-400">Esta ação remove o compromisso da sua agenda.</p>
             <div className="flex gap-2 justify-end">
-              <Button variant="secondary" onClick={() => setDeleteTarget(null)}>Cancelar</Button>
+              <Button variant="secondary" disabled={deleting} onClick={() => setDeleteTarget(null)}>Cancelar</Button>
               <Button variant="danger" onClick={confirmDelete} loading={deleting}>Excluir</Button>
             </div>
           </div>
