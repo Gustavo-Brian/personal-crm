@@ -1,8 +1,12 @@
 # Personal CRM
 
-Remember how you met someone, keep their contact details together and plan the next time you will meet. Personal CRM is a full-stack portfolio project by Gustavo Brian. The interface is in Brazilian Portuguese, with light and dark themes.
+Remember how you met someone, keep their contact details together and plan the next time you will meet. The interface is in Brazilian Portuguese, with light and dark themes.
 
 ![Home with upcoming appointments, birthdays and personal dates](assets/screenshots/inicio-desktop-claro.png)
+
+## Project Background
+
+Gustavo Brian started Personal CRM in May 2026 to keep track of personal and professional relationships. In December 2026, he revisited the project for his portfolio, adding a way to resume interrupted contact imports and testing how the app handles repeated submissions and keeps each account’s contacts separate.
 
 ## What you can do
 
