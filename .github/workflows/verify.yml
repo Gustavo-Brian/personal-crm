@@ -1,0 +1,68 @@
+name: Verify Personal CRM
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          overwrite-settings: false
+      - name: Compile, test and package
+        working-directory: backend
+        run: mvn -B -ntp -DfailIfNoTests=true clean verify dependency:tree -DoutputFile=target/tree.txt
+      - name: Check Maven advisories
+        run: python3 .github/checks/audit_maven.py backend/target/tree.txt
+      - name: Check migrations, isolation, writes and sessions on MySQL
+        shell: bash
+        run: |
+          export MYSQL_ROOT_PASSWORD="$(openssl rand -hex 24)"
+          export DB_PASSWORD="$(openssl rand -hex 24)"
+          export JWT_SECRET="$(openssl rand -hex 48)"
+          export DB_USERNAME=crm_local
+          export DB_URL='jdbc:mysql://127.0.0.1:33306/crm_local?serverTimezone=UTC'
+          docker compose config --quiet
+          trap 'docker compose down --volumes' EXIT
+          docker compose up --wait --wait-timeout 180
+          java -jar backend/target/*.jar > "$RUNNER_TEMP/api.log" 2>&1 &
+          api_pid=$!
+          trap 'kill "$api_pid" 2>/dev/null || true; docker compose down --volumes' EXIT
+          python3 .github/checks/mysql_smoke.py
+          docker compose exec -T mysql sh -c \
+            'MYSQL_PWD="$MYSQL_PASSWORD" mysql -u "$MYSQL_USER" "$MYSQL_DATABASE" -Nse "SELECT version FROM flyway_schema_history WHERE success = 1 ORDER BY installed_rank DESC LIMIT 1"' | grep -x 15
+
+  frontend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts --no-fund --no-audit
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - run: npm audit
