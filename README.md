@@ -1,200 +1,137 @@
 # Personal CRM
 
-Personal CRM is a private address book for remembering people, how you met and when to get together. The Portuguese interface supports light and dark themes on desktop and mobile.
+Remember how you met someone, keep their contact details together and plan the next time you will meet. Personal CRM is a full-stack portfolio project by Gustavo Brian. The interface is in Brazilian Portuguese, with light and dark themes.
+
+![Home with upcoming appointments, birthdays and personal dates](assets/screenshots/inicio-desktop-claro.png)
 
 ## What you can do
 
-| Area | Everyday use |
-| --- | --- |
-| Início | Check contact and group totals, the next five appointments and the next five personal dates. |
-| Contatos | Find a person, organize communication channels, keep a multiline note, add optional work or education details, and import an address book. |
-| Grupos | Create groups and browse members. Open a contact to add or remove memberships. |
-| Agenda | Schedule appointments, review birthdays and important dates, and associate contacts with yearly celebrations. |
-| Perfil | Update your name, email or password, choose a theme and sign out. |
+- **Contacts** · Search by name, phone or email. Keep notes, communication channels, education and work history on one record.
+- **Groups** · Organize people by shared interests or context and filter the address book by membership.
+- **Agenda** · Schedule appointments and see birthdays, personal dates and annual celebrations.
+- **Imports** · Preview CSV or vCard records locally, review rejected rows and resume an interrupted submission.
+- **Profile** · Edit account details, change a password or revoke all sessions.
+
+![Dark contact list with group filters](assets/screenshots/contatos-desktop-escuro.png)
+
+<p>
+  <img width="31%" src="assets/screenshots/ficha-movel-claro.png" alt="Mobile contact with communication shortcuts and context">
+  <img width="31%" src="assets/screenshots/grupos-movel-escuro.png" alt="Expanded group with member search">
+  <img width="31%" src="assets/screenshots/agenda-movel-claro.png" alt="Chronological appointment list on a phone">
+</p>
+
+Screenshots use synthetic data. The responsive layout supports keyboard navigation, labeled fields, modal focus management and reduced motion.
 
 ## Run locally
 
-Use synthetic data in a separate development database. The application is undergoing consolidation and is not ready for real contact data or public deployment.
+Use a disposable database and synthetic data. These instructions assume Bash, OpenSSL, JDK 21, Maven 3.9.12, Node.js 24 and npm 11. Start in the repository root. Choose one MySQL 8.4 setup.
 
-Use Java 21, Maven 3.9, MySQL 8, Node.js 24 and npm 11. Create an empty MySQL schema and a dedicated user with access limited to that schema, including permission to run Flyway migrations. Provide fresh development secrets in the backend terminal. Set `DB_PASSWORD` to the account password and `JWT_SECRET` to a randomly generated secret of at least 32 bytes. Keep both outside Git.
+### 1. Prepare the database
 
-From the repository root, start the API in a shell with those variables defined. Adjust the example schema, port and account to match your local instance.
+**Option A — Docker Compose v2** with `--wait` support. In the API terminal, generate credentials once for a new project volume. Keep them available for restarts. Changing environment variables does not reset existing MySQL accounts.
 
 ```bash
-cd backend
-export DB_URL='jdbc:mysql://127.0.0.1:3306/crm_local?serverTimezone=UTC'
-export DB_USERNAME='crm_local'
-: "${DB_PASSWORD:?Set DB_PASSWORD for this database}"
-: "${JWT_SECRET:?Set a fresh JWT_SECRET}"
-mvn clean package
-java -jar target/personal-crm-backend-0.0.1-SNAPSHOT.jar --server.address=127.0.0.1
+export DB_PASSWORD="$(openssl rand -hex 24)"
+export MYSQL_ROOT_PASSWORD="$(openssl rand -hex 24)"
+export DB_USERNAME=crm_local
+export DB_URL='jdbc:mysql://127.0.0.1:33306/crm_local?serverTimezone=UTC'
+docker compose up --wait --wait-timeout 180
 ```
 
-Flyway applies migrations on startup and Hibernate validates the schema. Keep existing migration files intact. Start the client in another terminal from the repository root.
+**Option B — existing MySQL**. Ask your local database administrator to create an empty schema and a dedicated user. For a local default port, run the following as an administrator in the MySQL client. Replace the placeholder with a fresh random password.
+
+```sql
+CREATE DATABASE crm_local CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+CREATE USER 'crm_local'@'127.0.0.1' IDENTIFIED BY '<fresh-random-password>';
+GRANT ALL ON crm_local.* TO 'crm_local'@'127.0.0.1';
+```
+
+In the API terminal set the connection details, adjusting the port as needed.
+
+```bash
+export DB_USERNAME=crm_local
+export DB_URL='jdbc:mysql://127.0.0.1:3306/crm_local?serverTimezone=UTC'
+read -rsp 'Database password: ' DB_PASSWORD
+export DB_PASSWORD
+```
+
+### 2. Start the Spring Boot API
+
+Use the same terminal. Keep secrets outside Git. A new signing key invalidates previous tokens.
+
+```bash
+export JWT_SECRET="$(openssl rand -hex 48)"
+cd backend
+mvn -B -ntp -DfailIfNoTests=true clean verify
+java -jar target/personal-crm-backend-0.0.1-SNAPSHOT.jar
+```
+
+Wait for Spring Boot to start on `127.0.0.1:8080`. Flyway creates or upgrades the schema and Hibernate validates it. Back up existing data before upgrading. Never change a previously applied migration. MySQL DDL can commit independently, so inspect the migration history before retrying a failure.
+
+### 3. Start the React client
+
+Open another terminal at the repository root.
 
 ```bash
 cd frontend
-npm ci
-npm test
-npm run build
-npm run dev -- --host 127.0.0.1 --strictPort
+npm ci --ignore-scripts --no-audit --no-fund
+npm run dev -- --strictPort
 ```
 
-Open [the local client](http://127.0.0.1:5173). The default Vite proxy forwards `/api` to the backend on port 8080. Use `VITE_API_BASE_URL` only for a different API location. Register a test account, create a group and import the sample below.
+Open [Personal CRM](http://127.0.0.1:5173), select **Criar agora** and register a test account. The Vite development proxy forwards `/api` to Spring Boot.
 
-## Try an import
+### 4. Try a recoverable import
 
-Open **Contatos → Importar**. Save this UTF-8 sample as `agenda.csv`, review the preview and save the selected people. You can also use a `.vcf` file with simple vCard records.
+Save the following UTF-8 text as `agenda.csv` and choose **Contatos → Importar**.
 
 ```csv
-First Name,Last Name,Email,Company,Position
-Luna,Exemplo,luna@example.invalid,Ateliê de Exemplo,Ilustradora
-Sol,Modelo,sol@example.invalid,,
+Name,Email
+Alex Vale,alex@example.invalid
+Sam Dias,sam@example.invalid
+Example,incomplete
 ```
 
-The browser reads the file locally and sends selected contact fields to the API. CSV supports comma-separated names, phone, email, organization, role and optional profile columns, including compatible LinkedIn CSV headers. vCard supports names, phone numbers, email, organization, title and full birthdays in YYYY-MM-DD or YYYYMMDD format. Neither parser offers complete format coverage.
+Expect two pending rows and one rejection. Save both valid rows, then reopen the identical file. The two confirmed rows cannot be submitted again. If a response is lost, reopen the same bytes to reconcile with the server before retrying.
 
-Open Luna's record, associate a group and add a birthday. Create an appointment linked to Luna in **Agenda**. Check **Início** and sign in with a second test account to verify that the lists are separate.
+Stop the two application processes with Ctrl+C. For Compose, run `docker compose stop` from the root in the original shell to retain the volume. Use `docker compose down --volumes` only to **permanently erase** that disposable database.
 
-## Implementation and limits
+## Architecture and trade-offs
 
-- Java and Spring Boot provide authenticated REST endpoints, owner-scoped JPA queries and MySQL persistence. React, TypeScript, React Router and Tailwind CSS provide the client. Account updates return a replacement token.
-- Birthdays and anniversary dates repeat annually. Other personal dates occur once. The calendar uses the server's local time for appointments. Use the same time zone on client and server.
-- The contact note stores relationship context as one text field. The optional street line includes the house number and neighborhood. Deleting an individual contact removes its dependent records and leaves linked appointments without a contact.
-- CSV and vCard files must be UTF-8, at most 1 MiB and 500 records. A malformed structure stops parsing. Invalid entries are flagged. Review supported fields before submitting. Unrecognized columns or vCard properties are ignored.
-- Each import transaction saves one person and one receipt. The key is the account, SHA-256 of the original bytes and one-based record position. Different rows can represent different people even with identical names. Reopen the **same file** after a failure, review confirmed rows and select the remaining ones. Unsaved edits and selections are lost on reload. A changed file is another operation and can create duplicates. Deleting a person does not remove a receipt. A receipt records a past import, not the contact's current state.
-- Contact creation and editing include work, education and celebrations in one transaction. Omit a list to leave it unchanged. Send an empty list to remove all its entries. Retain the IDs and versions of existing children. Academic status is optional. Older records may have no recorded status.
-- Include the last read `version` in PUT requests for contacts, work, education, important dates, groups and appointments. The client also sends `?version=` on individual deletes. HTTP 409 means reload and review before retrying. A version is opaque and may increase more than once. Group membership changes are individual operations. After an unconfirmed ordinary creation, check the list before retrying.
-- The API uses bearer headers with a stable account ID and a session revision. Credentials changes and logout invalidate previous tokens across sessions. Login again after upgrading. Tokens last one hour by default (`JWT_EXPIRATION_SECONDS`, 1–86400). Browser storage is scoped to the tab and is accessible to scripts. Keep the client and API behind the same origin. There is no cookie login or cross-origin development policy. If offline logout cannot reach the server, other sessions may remain valid until expiry.
-- Flyway applies additive migrations V13–V15 for session revisions, import receipts and editable records. Back up before upgrading. MySQL DDL may commit independently. Check migration history before retrying an interrupted upgrade. This setup targets local use.
-- `mvn test` exercises the backend with H2 in MySQL mode. Vitest covers client adapters, navigation and import parsing. Test against an isolated MySQL instance before relying on database-specific behavior.
+The React 18 client uses TypeScript, Vite, Tailwind CSS and Axios. Controllers in Spring Boot 3.5 receive JSON, services enforce ownership and transactions, and Spring Data JPA and JDBC persist to MySQL. The server and database run as separate processes.
 
-## API Reference
+| Decision | Behavior |
+| --- | --- |
+| User isolation | Spring Security verifies the bearer token. The server scopes lookups to its account ID. Records owned by other users appear missing. |
+| Session lifecycle | The API checks expiry and account revision. Credential changes return a new token. Logout revokes the account's sessions. |
+| Reliable imports | Parsing stays in the browser. A contact and its receipt commit together. Account, SHA-256 of the original file and record number identify a submission. An identical retry returns 204. A changed payload at that position returns 409. |
+| Transactional edits | Contact details, birthday and submitted relation lists change together. A failed write rolls back the transaction. |
+| Optimistic concurrency | Updates require the current version. Send it on deletes as well. A stale write returns 409. The edit screen keeps the draft available to copy before reloading. |
 
-The development API runs at
+### Configuration and API
 
-```text
-http://127.0.0.1:8080/api
+Spring reads `DB_URL` (JDBC URL), `DB_USERNAME`, `DB_PASSWORD` and `JWT_SECRET` (at least 32 UTF-8 bytes) at startup. Optional `JWT_ISSUER` defaults to `personal-crm`. `JWT_EXPIRATION_SECONDS` defaults to 3600 and accepts 1–86400. The database connection uses UTC. Enter appointments as local date-times without an offset. Vite reads `VITE_API_BASE_URL` at development startup or build time. Keep the default same-origin `/api` path. Never place secrets in client variables.
+
+[OpenAPI 3.0.3](backend/openapi.yaml) describes all 46 operations. Use a local OpenAPI viewer or import the file into an HTTP client. Register at `POST /api/auth/register` with `name`, `email` and `password`, then send `email` and `password` to `POST /api/auth/login`. Send the returned token as `Authorization: Bearer <token>` on private requests such as `GET /api/contacts`. Use a fresh password of at least eight characters and at most 72 UTF-8 bytes.
+
+## Verification
+
+Run each line from the repository root. The backend suite uses H2. The optional smoke test requires Python 3.11+ and the running API on a **disposable MySQL schema**. It creates test accounts and records.
+
+```bash
+(cd backend && mvn -B -ntp -DfailIfNoTests=true clean verify dependency:tree -DoutputFile=target/tree.txt)
+python3 .github/checks/audit_maven.py backend/target/tree.txt
+(cd frontend && npm run typecheck && npm test && npm run build && npm audit)
+python3 .github/checks/mysql_smoke.py
 ```
 
-Send the token from login with each protected request.
+The [verification workflow](.github/workflows/verify.yml) also provisions MySQL and checks the migration version. See the [security review](SECURITY.md) for the Maven advisory decisions and remaining risks.
 
-```http
-Authorization: Bearer jwt-token
-```
+## Limits
 
-### Authentication
-
-| Method | Endpoint | Description |
-| --- | --- | --- |
-| `POST` | `/auth/register` | Creates a user account. |
-| `POST` | `/auth/login` | Authenticates a user and returns a bearer token. |
-| `PUT` | `/auth/credentials` | Updates the authenticated user's name, email, and optional password. |
-| `POST` | `/auth/logout` | Revokes all current sessions. |
-
-### Import receipts
-
-| Method | Path | Purpose |
-| --- | --- | --- |
-| `GET` | `/contact-imports/{fileKey}` | Lists confirmed record positions for this account. |
-| `PUT` | `/contact-imports/{fileKey}/{row}` | Accepts a contact, returns 204 for first confirmation or an identical retry. Changed payloads at a confirmed position return 409. |
-
-Use 64 lowercase hexadecimal digits for `fileKey` and a record number from 1 to 500. The browser parses files. The API receives JSON and validates the record, not the source file.
-
-### Contact
-
-| Method | Endpoint | Description |
-| --- | --- | --- |
-| `GET` | `/contacts` | Lists contacts owned by the authenticated user. |
-| `POST` | `/contacts` | Creates a contact for the authenticated user. |
-| `GET` | `/contacts/{id}` | Returns one owned contact by id. |
-| `PUT` | `/contacts/{id}` | Updates one owned contact by id. |
-| `DELETE` | `/contacts/{id}` | Deletes one owned contact by id. |
-
-### Academic formation
-
-| Method | Endpoint | Description |
-| --- | --- | --- |
-| `GET` | `/contacts/{contactId}/academic-formations` | Lists academic formations for an owned contact. |
-| `POST` | `/contacts/{contactId}/academic-formations` | Creates an academic formation for an owned contact. |
-| `GET` | `/contacts/{contactId}/academic-formations/{formationId}` | Returns one academic formation by id. |
-| `PUT` | `/contacts/{contactId}/academic-formations/{formationId}` | Updates one academic formation by id. |
-| `DELETE` | `/contacts/{contactId}/academic-formations/{formationId}` | Deletes one academic formation by id. |
-
-### Occupation
-
-| Method | Endpoint | Description |
-| --- | --- | --- |
-| `GET` | `/contacts/{contactId}/occupations` | Lists occupations for an owned contact. |
-| `POST` | `/contacts/{contactId}/occupations` | Creates an occupation for an owned contact. |
-| `GET` | `/contacts/{contactId}/occupations/{occupationId}` | Returns one occupation by id. |
-| `PUT` | `/contacts/{contactId}/occupations/{occupationId}` | Updates one occupation by id. |
-| `DELETE` | `/contacts/{contactId}/occupations/{occupationId}` | Deletes one occupation by id. |
-
-### Important date
-
-| Method | Endpoint | Description |
-| --- | --- | --- |
-| `GET` | `/contacts/{contactId}/important-dates` | Lists important dates for an owned contact. |
-| `POST` | `/contacts/{contactId}/important-dates` | Creates an important date for an owned contact. |
-| `GET` | `/contacts/{contactId}/important-dates/{importantDateId}` | Returns one important date by id. |
-| `PUT` | `/contacts/{contactId}/important-dates/{importantDateId}` | Updates one important date by id. |
-| `DELETE` | `/contacts/{contactId}/important-dates/{importantDateId}` | Deletes one important date by id. |
-
-Valid important date types are `BIRTHDAY`, `WORK`, `FAMILY`, `ANNIVERSARY`, and `OTHER`.
-
-### Appointment
-
-| Method | Endpoint | Description |
-| --- | --- | --- |
-| `GET` | `/appointments` | Lists appointments owned by the authenticated user. |
-| `GET` | `/appointments/upcoming` | Lists upcoming owned appointments ordered by start time. |
-| `POST` | `/appointments` | Creates an appointment for the authenticated user. |
-| `GET` | `/appointments/{id}` | Returns one owned appointment by id. |
-| `PUT` | `/appointments/{id}` | Updates one owned appointment by id. |
-| `DELETE` | `/appointments/{id}` | Deletes one owned appointment by id. |
-
-### Special date
-
-| Method | Endpoint | Description |
-| --- | --- | --- |
-| `GET` | `/special-dates` | Lists calculated special dates for the requested or current year. |
-| `GET` | `/contacts/{contactId}/special-dates` | Lists special dates associated with an owned contact. |
-| `POST` | `/contacts/{contactId}/special-dates` | Associates an owned contact with a special date code. |
-| `DELETE` | `/contacts/{contactId}/special-dates/{associationId}` | Removes one special date association from an owned contact. |
-
-Supported special date codes are `NEW_YEAR`, `CARNIVAL`, `GOOD_FRIDAY`, `EASTER`, `MOTHERS_DAY`, `VALENTINES_DAY`, `FRIENDSHIP_DAY`, `FATHERS_DAY`, and `CHRISTMAS`.
-
-### Dashboard
-
-| Method | Endpoint | Description |
-| --- | --- | --- |
-| `GET` | `/dashboard/summary` | Returns owner-scoped totals and upcoming events across contacts, dates, and appointments. |
-| `GET` | `/dashboard/important-dates` | Lists all upcoming personal dates by next occurrence, independently of the summary limit. |
-
-### Group
-
-| Method | Endpoint | Description |
-| --- | --- | --- |
-| `GET` | `/groups` | Lists groups owned by the authenticated user. |
-| `POST` | `/groups` | Creates a group for the authenticated user. |
-| `GET` | `/groups/{id}` | Returns one owned group by id. |
-| `PUT` | `/groups/{id}` | Updates one owned group by id. |
-| `DELETE` | `/groups/{id}` | Deletes one owned group by id. |
-
-### Group membership
-
-| Method | Endpoint | Description |
-| --- | --- | --- |
-| `GET` | `/groups/{groupId}/contacts` | Lists contacts assigned to an owned group. |
-| `POST` | `/groups/{groupId}/contacts/{contactId}` | Assigns an owned contact to an owned group. |
-| `DELETE` | `/groups/{groupId}/contacts/{contactId}` | Removes an owned contact from an owned group. |
+- The import preview accepts UTF-8 CSV and simple vCard files up to 1 MiB and 500 records. It does not deduplicate people across changed files or ordinary creation requests. Leaving the preview loses unsaved edits and selections. The current request may still commit.
+- Lists are unpaginated. Group membership may require extra requests. Deletes without a version cannot detect stale data.
+- Session storage is readable by same-origin scripts. Offline logout cannot guarantee remote revocation. This is a local portfolio application. Review security and privacy controls before hosting it or using real contacts.
 
 ## License
 
-This project is proprietary software. The source code, documentation, database
-schema, user interface, and related assets are protected by the Proprietary SaaS
-License in the `LICENSE` file.
-
-The project may not be copied, modified, distributed, sublicensed, sold, or used
-commercially without prior written permission from the copyright holder.
+[MIT](LICENSE) for the original work. See [third-party notices](THIRD_PARTY_NOTICES.md).
