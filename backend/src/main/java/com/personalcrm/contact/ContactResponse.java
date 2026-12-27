@@ -6,12 +6,11 @@ import java.util.List;
 
 public record ContactResponse(
         Long id,
+        long version,
         String name,
         String organization,
         String jobTitle,
         LocalDate birthday,
-        String gender,
-        String sexuality,
         String relationship,
         List<ContactPhoneResponse> phoneNumbers,
         List<ContactEmailResponse> emailAddresses,
@@ -31,12 +30,11 @@ public record ContactResponse(
     public static ContactResponse from(Contact contact) {
         return new ContactResponse(
                 contact.getId(),
+                contact.getVersion(),
                 contact.getName(),
                 contact.getOrganization(),
                 contact.getJobTitle(),
                 contact.getBirthday(),
-                contact.getGender(),
-                contact.getSexuality(),
                 contact.getRelationship(),
                 contact.getPhoneNumbers().stream().map(ContactPhoneResponse::from).toList(),
                 contact.getEmailAddresses().stream().map(ContactEmailResponse::from).toList(),

@@ -39,7 +39,7 @@ class JwtTokenServiceTest {
 
         assertThat(token).isNotBlank();
         assertThat(jwtTokenService.isValid(token)).isTrue();
-        assertThat(jwtTokenService.getSubject(token)).isEqualTo("token@example.com");
+        assertThat(jwtTokenService.getSubject(token)).isEqualTo(user.getId().toString());
         assertThat(jwtTokenService.getUserId(token)).isEqualTo(user.getId());
         assertThat(jwtTokenService.getExpiresAt(token)).isNotNull();
     }

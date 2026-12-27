@@ -30,6 +30,17 @@ public class Contact {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @jakarta.persistence.Version
+    private long version;
+
+    public long getVersion() {
+        return version;
+    }
+
+    public void touch() {
+        updatedAt = LocalDateTime.now();
+    }
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "user_id", nullable = false)
     private User owner;
@@ -44,12 +55,6 @@ public class Contact {
     private String jobTitle;
 
     private LocalDate birthday;
-
-    @Column(length = 40)
-    private String gender;
-
-    @Column(length = 40)
-    private String sexuality;
 
     @Column(length = 80)
     private String relationship;
@@ -101,7 +106,7 @@ public class Contact {
     }
 
     public Contact(User owner, String name, String organization, String jobTitle, LocalDate birthday) {
-        this(owner, name, organization, jobTitle, birthday, null, null, null, null, List.of(), List.of());
+        this(owner, name, organization, jobTitle, birthday, null, null, List.of(), List.of());
     }
 
     public Contact(
@@ -110,37 +115,6 @@ public class Contact {
             String organization,
             String jobTitle,
             LocalDate birthday,
-            ContactAddress address,
-            String notes,
-            List<ContactPhoneNumber> phoneNumbers,
-            List<ContactEmailAddress> emailAddresses
-    ) {
-        this(owner, name, organization, jobTitle, birthday, null, null, address, notes, phoneNumbers, emailAddresses);
-    }
-
-    public Contact(
-            User owner,
-            String name,
-            String organization,
-            String jobTitle,
-            LocalDate birthday,
-            String gender,
-            ContactAddress address,
-            String notes,
-            List<ContactPhoneNumber> phoneNumbers,
-            List<ContactEmailAddress> emailAddresses
-    ) {
-        this(owner, name, organization, jobTitle, birthday, gender, null, address, notes, phoneNumbers, emailAddresses);
-    }
-
-    public Contact(
-            User owner,
-            String name,
-            String organization,
-            String jobTitle,
-            LocalDate birthday,
-            String gender,
-            String sexuality,
             ContactAddress address,
             String notes,
             List<ContactPhoneNumber> phoneNumbers,
@@ -151,8 +125,6 @@ public class Contact {
         this.organization = organization;
         this.jobTitle = jobTitle;
         this.birthday = birthday;
-        this.gender = gender;
-        this.sexuality = sexuality;
         this.address = address;
         this.notes = notes;
         replacePhoneNumbers(phoneNumbers);
@@ -193,14 +165,6 @@ public class Contact {
 
     public LocalDate getBirthday() {
         return birthday;
-    }
-
-    public String getGender() {
-        return gender;
-    }
-
-    public String getSexuality() {
-        return sexuality;
     }
 
     public String getRelationship() {
@@ -279,22 +243,6 @@ public class Contact {
             String organization,
             String jobTitle,
             LocalDate birthday,
-            String gender,
-            ContactAddress address,
-            String notes,
-            List<ContactPhoneNumber> phoneNumbers,
-            List<ContactEmailAddress> emailAddresses
-    ) {
-        updateDetails(name, organization, jobTitle, birthday, gender, null, address, notes, phoneNumbers, emailAddresses);
-    }
-
-    public void updateDetails(
-            String name,
-            String organization,
-            String jobTitle,
-            LocalDate birthday,
-            String gender,
-            String sexuality,
             ContactAddress address,
             String notes,
             List<ContactPhoneNumber> phoneNumbers,
@@ -304,8 +252,6 @@ public class Contact {
         this.organization = organization;
         this.jobTitle = jobTitle;
         this.birthday = birthday;
-        this.gender = gender;
-        this.sexuality = sexuality;
         this.address = address;
         this.notes = notes;
         replacePhoneNumbers(phoneNumbers);

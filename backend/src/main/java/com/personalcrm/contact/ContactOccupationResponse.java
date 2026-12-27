@@ -5,6 +5,7 @@ import java.time.LocalDateTime;
 
 public record ContactOccupationResponse(
         Long id,
+        long version,
         Long contactId,
         String title,
         String organization,
@@ -20,6 +21,7 @@ public record ContactOccupationResponse(
     static ContactOccupationResponse from(ContactOccupation occupation) {
         return new ContactOccupationResponse(
                 occupation.getId(),
+                occupation.getVersion(),
                 occupation.getContact().getId(),
                 occupation.getTitle(),
                 occupation.getOrganization(),

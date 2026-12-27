@@ -5,6 +5,8 @@ import java.time.LocalDateTime;
 
 public record AcademicFormationResponse(
         Long id,
+        long version,
+        String status,
         Long contactId,
         String institution,
         String degree,
@@ -19,6 +21,8 @@ public record AcademicFormationResponse(
     public static AcademicFormationResponse from(AcademicFormation formation) {
         return new AcademicFormationResponse(
                 formation.getId(),
+                formation.getVersion(),
+                formation.getStatus(),
                 formation.getContact().getId(),
                 formation.getInstitution(),
                 formation.getDegree(),

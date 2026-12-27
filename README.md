@@ -1,1011 +1,137 @@
 # Personal CRM
 
-Personal CRM is a full-stack web application for managing personal and professional relationships. The backend provides authenticated user accounts, JWT-based authorization, user-scoped contact records, contact details, appointments, special date associations, database migrations, validation, and automated tests. The frontend workspace provides the React and TypeScript client for authenticated CRM workflows.
+Remember how you met someone, keep their contact details together and plan the next time you will meet. Personal CRM is a full-stack portfolio project by Gustavo Brian. The interface is in Brazilian Portuguese, with light and dark themes.
 
-The repository is structured as a full-stack product. The stack below lists technologies already present in the codebase.
+![Home with upcoming appointments, birthdays and personal dates](assets/screenshots/inicio-desktop-claro.png)
 
-## Features
+## What you can do
 
-- User registration and login
-- JWT bearer authentication for protected routes
-- Authenticated profile and credential updates
-- User-owned contact CRUD operations
-- Contact details with phone numbers, email addresses, address data, birthday, organization, job title, and notes
-- Contact context with relationship, gender, sexuality, and social profile fields
-- Occupation history records linked to contacts
-- Academic formation records linked to contacts
-- Important dates linked to contacts
-- Automatic synchronization between contact birthdays and important dates
-- Appointments with optional contact links and upcoming appointment queries
-- Calculated special dates with contact-specific associations
-- Dashboard summary with owner-scoped totals and upcoming relationship events
-- React frontend with Vite, TypeScript, and Tailwind CSS
-- Frontend routing, responsive application layout, navigation, and shared page components
-- Centralized frontend API client, environment configuration, token storage, and authentication state
-- Frontend login page, protected client routes, and authenticated redirect handling
-- Frontend contact list, detail, creation, and editing workflows
-- Contact profile views with communication data, social profiles, occupations, academic formations, groups, and relationship dates
-- Frontend group management with list, search, sorting, creation, editing, deletion, and grouped contact preview
-- Frontend appointment management with list, search, period filters, creation, editing, deletion, and contact linking
-- Frontend special date management with period filters, search, contact associations, and association removal
-- Frontend contact import workflow with file parsing, manual entry, preview editing, selection, and bulk saving
-- User-owned contact groups for organizing relationship segments
-- Contact group memberships for assigning owned contacts to owned groups
-- Email normalization and duplicate email protection
-- BCrypt password hashing
-- Flyway-managed relational schema
-- Structured JSON responses for validation, authentication, conflict, and not found errors
-- Automated backend tests with an in-memory H2 database
+- **Contacts** · Search by name, phone or email. Keep notes, communication channels, education and work history on one record.
+- **Groups** · Organize people by shared interests or context and filter the address book by membership.
+- **Agenda** · Schedule appointments and see birthdays, personal dates and annual celebrations.
+- **Imports** · Preview CSV or vCard records locally, review rejected rows and resume an interrupted submission.
+- **Profile** · Edit account details, change a password or revoke all sessions.
 
-## Tech Stack
+![Dark contact list with group filters](assets/screenshots/contatos-desktop-escuro.png)
 
-| Area | Technology |
-| --- | --- |
-| Product | Full-stack web application |
-| Backend language | Java 21 |
-| Backend framework | Spring Boot |
-| Backend API | Spring Web |
-| Backend persistence | Spring Data JPA |
-| Backend security | Spring Security, OAuth2 JOSE |
-| Backend validation | Bean Validation |
-| Backend migrations | Flyway |
-| Database | MySQL |
-| Backend tests | JUnit, Spring Boot Test, H2 |
-| Build tool | Maven |
-| Frontend language | TypeScript |
-| Frontend library | React |
-| Frontend routing | React Router |
-| Frontend build tool | Vite |
-| Frontend styling | Tailwind CSS |
-| Frontend icons | Lucide React |
-| Frontend tests | Vitest |
+<p>
+  <img width="31%" src="assets/screenshots/ficha-movel-claro.png" alt="Mobile contact with communication shortcuts and context">
+  <img width="31%" src="assets/screenshots/grupos-movel-escuro.png" alt="Expanded group with member search">
+  <img width="31%" src="assets/screenshots/agenda-movel-claro.png" alt="Chronological appointment list on a phone">
+</p>
 
-## Architecture
+Screenshots use synthetic data. The responsive layout supports keyboard navigation, labeled fields, modal focus management and reduced motion.
 
-The application is organized as a full-stack product with a Spring Boot backend and a frontend workspace. The implemented backend follows a layered structure that keeps HTTP handling, business rules, persistence, security, and shared error handling separated.
+## Run locally
 
-- Controllers expose the REST API and validate request bodies.
-- Services own application rules, normalization, ownership checks, and persistence orchestration.
-- Repositories provide database access through Spring Data JPA.
-- Domain entities model users, contacts, contact details, academic formations, important dates, appointments, special date associations, and groups.
-- Flyway migrations keep schema changes explicit and repeatable.
-- Security configuration protects private routes with JWT bearer tokens.
-- Dashboard queries aggregate owner-scoped CRM records into a compact summary for client applications.
-- Frontend routing defines authenticated dashboard, contact, group, and account views inside a shared responsive layout.
-- The frontend API layer reads its base URL from Vite environment variables and attaches stored bearer tokens to outgoing API requests.
-- The contacts interface composes owned contact records with related groups, occupations, academic formations, important dates, and special-date associations.
-- The groups interface manages owner-scoped group records and reads contact memberships to show group size and grouped contacts.
-- The appointments interface manages owner-scoped scheduled interactions and can link each appointment to an owned contact.
-- The special dates interface combines calculated calendar dates with contact-specific associations so the user can plan relationship reminders from the frontend.
-- The import interface parses contact data from supported exports, lets the user review extracted records, and saves selected contacts through the same authenticated contact API.
-- Protected frontend routes redirect unauthenticated users to the login page and preserve the intended destination after successful authentication.
-- Shared exception handling returns consistent JSON errors across the API.
+Use a disposable database and synthetic data. These instructions assume Bash, OpenSSL, JDK 21, Maven 3.9.12, Node.js 24 and npm 11. Start in the repository root. Choose one MySQL 8.4 setup.
 
-## Persistence
+### 1. Prepare the database
 
-The schema includes `users` for account identity and `contacts` for user-owned relationship records. Contact data is scoped by owner so each authenticated user can only access their own CRM records.
+**Option A — Docker Compose v2** with `--wait` support. In the API terminal, generate credentials once for a new project volume. Keep them available for restarts. Changing environment variables does not reset existing MySQL accounts.
 
-Contacts support optional phone numbers, email addresses, address fields, notes, birthday, organization, job title, relationship context, gender, sexuality, and social profile fields. Phone numbers and email addresses are stored as ordered contact details, while address, notes, relationship, and social context fields are stored with the contact record.
-
-Academic formations are linked to contacts and protected through the same ownership rules as contact records. This keeps education history available as structured CRM data without allowing one user to access another user's contact details.
-
-Occupation records are linked to contacts and protected through the same owner-scoped access rules. They store title, organization, area, start date, end date, current-role status, and description so a contact can have more than one professional role over time.
-
-Important dates are linked to contacts and can store relationship-specific dates such as birthdays, anniversaries, work events, family dates, or other reminders. Each record keeps a title, date, category, and optional description under the same owner-scoped access rules as contacts.
-
-Contact birthdays are synchronized with important dates so birthday changes remain available both as contact profile data and as date-based CRM reminders. Updating or removing a contact birthday updates the related `BIRTHDAY` important date, and changes to `BIRTHDAY` important dates are reflected back on the contact.
-
-Appointments are owned by users and can optionally link to a contact. They store start time, optional end time, location, and description, with upcoming queries ordered by start time.
-
-Special dates are calculated for a requested year and can be associated with owned contacts. This supports relationship reminders for recurring dates such as holidays, observances, and personal relationship moments without duplicating calculated calendar data for every user.
-
-Contact groups are owned directly by users and can be used to organize relationship segments such as mentors, clients, hiring contacts, friends, or professional communities. The group resource manages reusable metadata such as name, description, and display color.
-
-Group memberships connect user-owned groups to user-owned contacts through a join table with a uniqueness rule that prevents duplicate assignments.
-
-## API Reference
-
-Base URL:
-
-```text
-http://localhost:8080/api
+```bash
+export DB_PASSWORD="$(openssl rand -hex 24)"
+export MYSQL_ROOT_PASSWORD="$(openssl rand -hex 24)"
+export DB_USERNAME=crm_local
+export DB_URL='jdbc:mysql://127.0.0.1:33306/crm_local?serverTimezone=UTC'
+docker compose up --wait --wait-timeout 180
 ```
 
-Protected endpoints require an `Authorization` header:
-
-```http
-Authorization: Bearer jwt-token
-```
-
-Authentication endpoints:
-
-| Method | Endpoint | Description |
-| --- | --- | --- |
-| `POST` | `/auth/register` | Creates a user account. |
-| `POST` | `/auth/login` | Authenticates a user and returns a bearer token. |
-| `PUT` | `/auth/credentials` | Updates the authenticated user's name, email, and optional password. |
-
-Contact endpoints:
-
-| Method | Endpoint | Description |
-| --- | --- | --- |
-| `GET` | `/contacts` | Lists contacts owned by the authenticated user. |
-| `POST` | `/contacts` | Creates a contact for the authenticated user. |
-| `GET` | `/contacts/{id}` | Returns one owned contact by id. |
-| `PUT` | `/contacts/{id}` | Updates one owned contact by id. |
-| `DELETE` | `/contacts/{id}` | Deletes one owned contact by id. |
-
-Academic formation endpoints:
-
-| Method | Endpoint | Description |
-| --- | --- | --- |
-| `GET` | `/contacts/{contactId}/academic-formations` | Lists academic formations for an owned contact. |
-| `POST` | `/contacts/{contactId}/academic-formations` | Creates an academic formation for an owned contact. |
-| `GET` | `/contacts/{contactId}/academic-formations/{formationId}` | Returns one academic formation by id. |
-| `PUT` | `/contacts/{contactId}/academic-formations/{formationId}` | Updates one academic formation by id. |
-| `DELETE` | `/contacts/{contactId}/academic-formations/{formationId}` | Deletes one academic formation by id. |
-
-Occupation endpoints:
-
-| Method | Endpoint | Description |
-| --- | --- | --- |
-| `GET` | `/contacts/{contactId}/occupations` | Lists occupations for an owned contact. |
-| `POST` | `/contacts/{contactId}/occupations` | Creates an occupation for an owned contact. |
-| `GET` | `/contacts/{contactId}/occupations/{occupationId}` | Returns one occupation by id. |
-| `PUT` | `/contacts/{contactId}/occupations/{occupationId}` | Updates one occupation by id. |
-| `DELETE` | `/contacts/{contactId}/occupations/{occupationId}` | Deletes one occupation by id. |
-
-Important date endpoints:
-
-| Method | Endpoint | Description |
-| --- | --- | --- |
-| `GET` | `/contacts/{contactId}/important-dates` | Lists important dates for an owned contact. |
-| `POST` | `/contacts/{contactId}/important-dates` | Creates an important date for an owned contact. |
-| `GET` | `/contacts/{contactId}/important-dates/{importantDateId}` | Returns one important date by id. |
-| `PUT` | `/contacts/{contactId}/important-dates/{importantDateId}` | Updates one important date by id. |
-| `DELETE` | `/contacts/{contactId}/important-dates/{importantDateId}` | Deletes one important date by id. |
-
-Valid important date types are `BIRTHDAY`, `WORK`, `FAMILY`, `ANNIVERSARY`, and `OTHER`.
-
-Appointment endpoints:
-
-| Method | Endpoint | Description |
-| --- | --- | --- |
-| `GET` | `/appointments` | Lists appointments owned by the authenticated user. |
-| `GET` | `/appointments/upcoming` | Lists upcoming owned appointments ordered by start time. |
-| `POST` | `/appointments` | Creates an appointment for the authenticated user. |
-| `GET` | `/appointments/{id}` | Returns one owned appointment by id. |
-| `PUT` | `/appointments/{id}` | Updates one owned appointment by id. |
-| `DELETE` | `/appointments/{id}` | Deletes one owned appointment by id. |
-
-Special date endpoints:
-
-| Method | Endpoint | Description |
-| --- | --- | --- |
-| `GET` | `/special-dates` | Lists calculated special dates for the requested or current year. |
-| `GET` | `/contacts/{contactId}/special-dates` | Lists special dates associated with an owned contact. |
-| `POST` | `/contacts/{contactId}/special-dates` | Associates an owned contact with a special date code. |
-| `DELETE` | `/contacts/{contactId}/special-dates/{associationId}` | Removes one special date association from an owned contact. |
-
-Supported special date codes are `NEW_YEAR`, `CARNIVAL`, `GOOD_FRIDAY`, `EASTER`, `MOTHERS_DAY`, `VALENTINES_DAY`, `FRIENDSHIP_DAY`, `FATHERS_DAY`, and `CHRISTMAS`.
-
-Dashboard endpoints:
-
-| Method | Endpoint | Description |
-| --- | --- | --- |
-| `GET` | `/dashboard/summary` | Returns owner-scoped totals and upcoming events across contacts, dates, and appointments. |
-
-Group endpoints:
-
-| Method | Endpoint | Description |
-| --- | --- | --- |
-| `GET` | `/groups` | Lists groups owned by the authenticated user. |
-| `POST` | `/groups` | Creates a group for the authenticated user. |
-| `GET` | `/groups/{id}` | Returns one owned group by id. |
-| `PUT` | `/groups/{id}` | Updates one owned group by id. |
-| `DELETE` | `/groups/{id}` | Deletes one owned group by id. |
-
-Group membership endpoints:
-
-| Method | Endpoint | Description |
-| --- | --- | --- |
-| `GET` | `/groups/{groupId}/contacts` | Lists contacts assigned to an owned group. |
-| `POST` | `/groups/{groupId}/contacts/{contactId}` | Assigns an owned contact to an owned group. |
-| `DELETE` | `/groups/{groupId}/contacts/{contactId}` | Removes an owned contact from an owned group. |
-
-## API Examples
-
-### Register
-
-Request:
-
-```json
-{
-  "name": "Ada Lovelace",
-  "email": "ada@example.com",
-  "password": "password123"
-}
-```
-
-Response:
-
-```json
-{
-  "id": 1,
-  "name": "Ada Lovelace",
-  "email": "ada@example.com"
-}
-```
-
-### Login
-
-Request:
-
-```json
-{
-  "email": "ada@example.com",
-  "password": "password123"
-}
-```
-
-Response:
-
-```json
-{
-  "id": 1,
-  "name": "Ada Lovelace",
-  "email": "ada@example.com",
-  "token": "jwt-token",
-  "tokenType": "Bearer"
-}
-```
-
-### Update Credentials
-
-Request:
-
-```json
-{
-  "name": "Ada Lovelace",
-  "email": "ada.lovelace@example.com",
-  "currentPassword": "password123",
-  "newPassword": "new-password123"
-}
-```
-
-Response:
-
-```json
-{
-  "id": 1,
-  "name": "Ada Lovelace",
-  "email": "ada.lovelace@example.com",
-  "token": "jwt-token",
-  "tokenType": "Bearer"
-}
-```
-
-### Create Contact
-
-Request:
-
-```json
-{
-  "name": "Grace Hopper",
-  "organization": "US Navy",
-  "jobTitle": "Computer Scientist",
-  "birthday": "1906-12-09",
-  "gender": "Female",
-  "sexuality": "Prefer not to say",
-  "relationship": "Professional mentor",
-  "phoneNumbers": [
-    {
-      "label": "work",
-      "number": "+1-555-0100"
-    }
-  ],
-  "emailAddresses": [
-    {
-      "label": "primary",
-      "email": "grace.hopper@example.com"
-    }
-  ],
-  "address": {
-    "street": "1 Navy Way",
-    "city": "Arlington",
-    "state": "VA",
-    "postalCode": "22201",
-    "country": "USA"
-  },
-  "notes": "COBOL pioneer and compiler leader.",
-  "linkedin": "https://www.linkedin.com/in/grace-hopper",
-  "telegram": "@gracehopper"
-}
-```
-
-Response:
-
-```json
-{
-  "id": 10,
-  "name": "Grace Hopper",
-  "organization": "US Navy",
-  "jobTitle": "Computer Scientist",
-  "birthday": "1906-12-09",
-  "gender": "Female",
-  "sexuality": "Prefer not to say",
-  "relationship": "Professional mentor",
-  "phoneNumbers": [
-    {
-      "label": "work",
-      "number": "+1-555-0100"
-    }
-  ],
-  "emailAddresses": [
-    {
-      "label": "primary",
-      "email": "grace.hopper@example.com"
-    }
-  ],
-  "address": {
-    "street": "1 Navy Way",
-    "city": "Arlington",
-    "state": "VA",
-    "postalCode": "22201",
-    "country": "USA"
-  },
-  "notes": "COBOL pioneer and compiler leader.",
-  "linkedin": "https://www.linkedin.com/in/grace-hopper",
-  "telegram": "@gracehopper",
-  "createdAt": "2026-05-21T12:00:00",
-  "updatedAt": "2026-05-21T12:00:00"
-}
-```
-
-### List Contacts
-
-Response:
-
-```json
-[
-  {
-    "id": 10,
-    "name": "Grace Hopper",
-    "organization": "US Navy",
-    "jobTitle": "Computer Scientist",
-    "birthday": "1906-12-09",
-    "gender": "Female",
-    "sexuality": "Prefer not to say",
-    "relationship": "Professional mentor",
-    "phoneNumbers": [
-      {
-        "label": "work",
-        "number": "+1-555-0100"
-      }
-    ],
-    "emailAddresses": [
-      {
-        "label": "primary",
-        "email": "grace.hopper@example.com"
-      }
-    ],
-    "address": {
-      "street": "1 Navy Way",
-      "city": "Arlington",
-      "state": "VA",
-      "postalCode": "22201",
-      "country": "USA"
-    },
-    "notes": "COBOL pioneer and compiler leader.",
-    "linkedin": "https://www.linkedin.com/in/grace-hopper",
-    "telegram": "@gracehopper",
-    "createdAt": "2026-05-21T12:00:00",
-    "updatedAt": "2026-05-21T12:00:00"
-  }
-]
-```
-
-### Create Academic Formation
-
-Request:
-
-```json
-{
-  "institution": "Massachusetts Institute of Technology",
-  "degree": "BSc",
-  "fieldOfStudy": "Computer Science",
-  "startDate": "2010-02-01",
-  "endDate": "2014-12-15",
-  "description": "Undergraduate studies."
-}
-```
-
-Response:
-
-```json
-{
-  "id": 30,
-  "contactId": 10,
-  "institution": "Massachusetts Institute of Technology",
-  "degree": "BSc",
-  "fieldOfStudy": "Computer Science",
-  "startDate": "2010-02-01",
-  "endDate": "2014-12-15",
-  "description": "Undergraduate studies.",
-  "createdAt": "2026-05-21T12:00:00",
-  "updatedAt": "2026-05-21T12:00:00"
-}
-```
-
-### List Academic Formations
-
-Response:
-
-```json
-[
-  {
-    "id": 30,
-    "contactId": 10,
-    "institution": "Massachusetts Institute of Technology",
-    "degree": "BSc",
-    "fieldOfStudy": "Computer Science",
-    "startDate": "2010-02-01",
-    "endDate": "2014-12-15",
-    "description": "Undergraduate studies.",
-    "createdAt": "2026-05-21T12:00:00",
-    "updatedAt": "2026-05-21T12:00:00"
-  }
-]
-```
-
-### Create Occupation
-
-Request:
-
-```json
-{
-  "title": "Computer Scientist",
-  "organization": "US Navy",
-  "area": "Computing",
-  "startDate": "1944-01-01",
-  "endDate": null,
-  "currentRole": true,
-  "description": "Compiler and programming language work."
-}
-```
-
-Response:
-
-```json
-{
-  "id": 32,
-  "contactId": 10,
-  "title": "Computer Scientist",
-  "organization": "US Navy",
-  "area": "Computing",
-  "startDate": "1944-01-01",
-  "endDate": null,
-  "currentRole": true,
-  "description": "Compiler and programming language work.",
-  "createdAt": "2026-05-21T12:00:00",
-  "updatedAt": "2026-05-21T12:00:00"
-}
-```
-
-### List Occupations
-
-Response:
-
-```json
-[
-  {
-    "id": 32,
-    "contactId": 10,
-    "title": "Computer Scientist",
-    "organization": "US Navy",
-    "area": "Computing",
-    "startDate": "1944-01-01",
-    "endDate": null,
-    "currentRole": true,
-    "description": "Compiler and programming language work.",
-    "createdAt": "2026-05-21T12:00:00",
-    "updatedAt": "2026-05-21T12:00:00"
-  }
-]
-```
-
-### Create Important Date
-
-Request:
-
-```json
-{
-  "title": "Birthday dinner",
-  "date": "2026-06-15",
-  "type": "BIRTHDAY",
-  "description": "Dinner reservation."
-}
-```
-
-Response:
-
-```json
-{
-  "id": 35,
-  "contactId": 10,
-  "title": "Birthday dinner",
-  "date": "2026-06-15",
-  "type": "BIRTHDAY",
-  "description": "Dinner reservation.",
-  "createdAt": "2026-05-21T12:00:00",
-  "updatedAt": "2026-05-21T12:00:00"
-}
-```
-
-### List Important Dates
-
-Response:
-
-```json
-[
-  {
-    "id": 35,
-    "contactId": 10,
-    "title": "Birthday dinner",
-    "date": "2026-06-15",
-    "type": "BIRTHDAY",
-    "description": "Dinner reservation.",
-    "createdAt": "2026-05-21T12:00:00",
-    "updatedAt": "2026-05-21T12:00:00"
-  }
-]
-```
-
-### Create Appointment
-
-Request:
-
-```json
-{
-  "title": "Coffee chat",
-  "startsAt": "2030-02-10T09:30:00",
-  "endsAt": "2030-02-10T10:30:00",
-  "location": "Downtown Cafe",
-  "description": "Monthly relationship check-in.",
-  "contactId": 10
-}
-```
-
-Response:
-
-```json
-{
-  "id": 50,
-  "contactId": 10,
-  "title": "Coffee chat",
-  "startsAt": "2030-02-10T09:30:00",
-  "endsAt": "2030-02-10T10:30:00",
-  "location": "Downtown Cafe",
-  "description": "Monthly relationship check-in.",
-  "createdAt": "2026-05-21T12:00:00",
-  "updatedAt": "2026-05-21T12:00:00"
-}
-```
-
-### List Upcoming Appointments
-
-Response:
-
-```json
-[
-  {
-    "id": 50,
-    "contactId": 10,
-    "title": "Coffee chat",
-    "startsAt": "2030-02-10T09:30:00",
-    "endsAt": "2030-02-10T10:30:00",
-    "location": "Downtown Cafe",
-    "description": "Monthly relationship check-in.",
-    "createdAt": "2026-05-21T12:00:00",
-    "updatedAt": "2026-05-21T12:00:00"
-  }
-]
-```
-
-### List Special Dates
-
-Request:
-
-```text
-GET /special-dates?year=2030
-```
-
-Response:
-
-```json
-[
-  {
-    "code": "NEW_YEAR",
-    "title": "New Year's Day",
-    "date": "2030-01-01",
-    "category": "HOLIDAY"
-  },
-  {
-    "code": "MOTHERS_DAY",
-    "title": "Mother's Day",
-    "date": "2030-05-12",
-    "category": "RELATIONSHIP"
-  }
-]
-```
-
-### Add Contact Special Date
-
-Request:
-
-```json
-{
-  "code": "MOTHERS_DAY"
-}
-```
-
-Response:
-
-```json
-{
-  "id": 55,
-  "contactId": 10,
-  "code": "MOTHERS_DAY",
-  "title": "Mother's Day",
-  "date": "2030-05-12",
-  "category": "RELATIONSHIP",
-  "createdAt": "2026-05-21T12:00:00"
-}
-```
-
-### List Contact Special Dates
-
-Response:
-
-```json
-[
-  {
-    "id": 55,
-    "contactId": 10,
-    "code": "MOTHERS_DAY",
-    "title": "Mother's Day",
-    "date": "2030-05-12",
-    "category": "RELATIONSHIP",
-    "createdAt": "2026-05-21T12:00:00"
-  }
-]
-```
-
-### Dashboard Summary
-
-Request:
-
-```text
-GET /dashboard/summary?limit=3
-```
-
-Response:
-
-```json
-{
-  "totals": {
-    "contacts": 12,
-    "groups": 4,
-    "appointments": 8,
-    "importantDates": 6,
-    "specialDateAssociations": 5
-  },
-  "upcomingEvents": [
-    {
-      "type": "SPECIAL_DATE",
-      "sourceId": 55,
-      "title": "Christmas",
-      "eventDate": "2026-12-25",
-      "contactId": 10,
-      "contactName": "Grace Hopper"
-    },
-    {
-      "type": "APPOINTMENT",
-      "sourceId": 50,
-      "title": "Coffee chat",
-      "eventDate": "2030-02-10",
-      "eventDateTime": "2030-02-10T09:30:00",
-      "contactId": 10,
-      "contactName": "Grace Hopper"
-    }
-  ]
-}
-```
-
-### Create Group
-
-Request:
-
-```json
-{
-  "name": "Mentors",
-  "description": "People who help with career decisions.",
-  "colorHex": "#0EA5E9"
-}
-```
-
-Response:
-
-```json
-{
-  "id": 40,
-  "name": "Mentors",
-  "description": "People who help with career decisions.",
-  "colorHex": "#0EA5E9",
-  "createdAt": "2026-05-21T12:00:00",
-  "updatedAt": "2026-05-21T12:00:00"
-}
-```
-
-### List Groups
-
-Response:
-
-```json
-[
-  {
-    "id": 40,
-    "name": "Mentors",
-    "description": "People who help with career decisions.",
-    "colorHex": "#0EA5E9",
-    "createdAt": "2026-05-21T12:00:00",
-    "updatedAt": "2026-05-21T12:00:00"
-  }
-]
-```
-
-### Add Contact To Group
-
-Request:
-
-```text
-POST /groups/40/contacts/10
-```
-
-Response:
-
-```json
-{
-  "id": 10,
-  "name": "Grace Hopper",
-  "organization": "US Navy",
-  "jobTitle": "Computer Scientist",
-  "birthday": "1906-12-09",
-  "phoneNumbers": [
-    {
-      "label": "work",
-      "number": "+1-555-0100"
-    }
-  ],
-  "emailAddresses": [
-    {
-      "label": "primary",
-      "email": "grace.hopper@example.com"
-    }
-  ],
-  "address": {
-    "street": "1 Navy Way",
-    "city": "Arlington",
-    "state": "VA",
-    "postalCode": "22201",
-    "country": "USA"
-  },
-  "notes": "COBOL pioneer and compiler leader.",
-  "createdAt": "2026-05-21T12:00:00",
-  "updatedAt": "2026-05-21T12:00:00"
-}
-```
-
-### List Group Contacts
-
-Response:
-
-```json
-[
-  {
-    "id": 10,
-    "name": "Grace Hopper",
-    "organization": "US Navy",
-    "jobTitle": "Computer Scientist",
-    "birthday": "1906-12-09",
-    "phoneNumbers": [
-      {
-        "label": "work",
-        "number": "+1-555-0100"
-      }
-    ],
-    "emailAddresses": [
-      {
-        "label": "primary",
-        "email": "grace.hopper@example.com"
-      }
-    ],
-    "address": {
-      "street": "1 Navy Way",
-      "city": "Arlington",
-      "state": "VA",
-      "postalCode": "22201",
-      "country": "USA"
-    },
-    "notes": "COBOL pioneer and compiler leader.",
-    "createdAt": "2026-05-21T12:00:00",
-    "updatedAt": "2026-05-21T12:00:00"
-  }
-]
-```
-
-### Error Response
-
-Validation, duplicate email, invalid login, invalid current password, missing contact, missing academic formation, missing occupation, missing important date, missing appointment, missing special date association, unsupported special date year, and missing group errors are returned in a consistent JSON format.
-
-```json
-{
-  "message": "Validation failed",
-  "errors": {
-    "email": "must be a well-formed email address"
-  }
-}
-```
-
-Invalid login credentials return a generic authentication error without exposing whether the email exists.
-
-## Local Setup
-
-Requirements:
-
-- Java 21
-- Maven
-- Node.js 20.19 or newer
-- npm
-- MySQL 8
-
-### Database Setup
-
-Create the local database user before starting the backend:
+**Option B — existing MySQL**. Ask your local database administrator to create an empty schema and a dedicated user. For a local default port, run the following as an administrator in the MySQL client. Replace the placeholder with a fresh random password.
 
 ```sql
-CREATE DATABASE IF NOT EXISTS personal_crm;
-CREATE USER IF NOT EXISTS 'personal_crm'@'localhost' IDENTIFIED BY 'personal_crm';
-GRANT ALL PRIVILEGES ON personal_crm.* TO 'personal_crm'@'localhost';
-FLUSH PRIVILEGES;
+CREATE DATABASE crm_local CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+CREATE USER 'crm_local'@'127.0.0.1' IDENTIFIED BY '<fresh-random-password>';
+GRANT ALL ON crm_local.* TO 'crm_local'@'127.0.0.1';
 ```
 
-### Backend Environment
-
-The backend reads database and JWT settings from environment variables. Set them in the same terminal session used to start Spring Boot.
-
-PowerShell:
-
-```powershell
-$env:DB_URL="jdbc:mysql://localhost:3306/personal_crm?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
-$env:DB_USERNAME="personal_crm"
-$env:DB_PASSWORD="personal_crm"
-$env:JWT_SECRET="replace-with-a-long-random-secret"
-$env:JWT_ISSUER="personal-crm"
-$env:JWT_EXPIRATION_SECONDS="3600"
-```
-
-Bash:
+In the API terminal set the connection details, adjusting the port as needed.
 
 ```bash
-export DB_URL="jdbc:mysql://localhost:3306/personal_crm?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
-export DB_USERNAME="personal_crm"
-export DB_PASSWORD="personal_crm"
-export JWT_SECRET="replace-with-a-long-random-secret"
-export JWT_ISSUER="personal-crm"
-export JWT_EXPIRATION_SECONDS="3600"
+export DB_USERNAME=crm_local
+export DB_URL='jdbc:mysql://127.0.0.1:3306/crm_local?serverTimezone=UTC'
+read -rsp 'Database password: ' DB_PASSWORD
+export DB_PASSWORD
 ```
 
-Use a private, high-entropy value for `JWT_SECRET` outside local development.
+### 2. Start the Spring Boot API
 
-Run the backend tests:
+Use the same terminal. Keep secrets outside Git. A new signing key invalidates previous tokens.
 
 ```bash
+export JWT_SECRET="$(openssl rand -hex 48)"
 cd backend
-mvn test
+mvn -B -ntp -DfailIfNoTests=true clean verify
+java -jar target/personal-crm-backend-0.0.1-SNAPSHOT.jar
 ```
 
-Start the backend API:
+Wait for Spring Boot to start on `127.0.0.1:8080`. Flyway creates or upgrades the schema and Hibernate validates it. Back up existing data before upgrading. Never change a previously applied migration. MySQL DDL can commit independently, so inspect the migration history before retrying a failure.
 
-```bash
-cd backend
-mvn spring-boot:run
-```
+### 3. Start the React client
 
-Default API URL:
-
-```text
-http://localhost:8080/api
-```
-
-### Frontend Workspace
-
-The frontend workspace is implemented with React, TypeScript, Vite, and Tailwind CSS. No frontend runtime is required to run the backend API.
-
-Create the frontend environment file, install dependencies, and start the client from that workspace.
-
-PowerShell:
-
-```powershell
-cd frontend
-Copy-Item .env.example .env
-npm install
-npm run dev
-```
-
-Bash:
+Open another terminal at the repository root.
 
 ```bash
 cd frontend
-cp .env.example .env
-npm install
-npm run dev
+npm ci --ignore-scripts --no-audit --no-fund
+npm run dev -- --strictPort
 ```
 
-Frontend environment files should stay out of Git. The committed `.env.example` uses the Vite proxy so browser requests stay on the frontend origin during local development:
+Open [Personal CRM](http://127.0.0.1:5173), select **Criar agora** and register a test account. The Vite development proxy forwards `/api` to Spring Boot.
 
-```env
-VITE_API_BASE_URL=/api
+### 4. Try a recoverable import
+
+Save the following UTF-8 text as `agenda.csv` and choose **Contatos → Importar**.
+
+```csv
+Name,Email
+Alex Vale,alex@example.invalid
+Sam Dias,sam@example.invalid
+Example,incomplete
 ```
 
-Run frontend checks:
+Expect two pending rows and one rejection. Save both valid rows, then reopen the identical file. The two confirmed rows cannot be submitted again. If a response is lost, reopen the same bytes to reconcile with the server before retrying.
 
-```bash
-cd frontend
-npm test
-npm run build
-```
+Stop the two application processes with Ctrl+C. For Compose, run `docker compose stop` from the root in the original shell to retain the volume. Use `docker compose down --volumes` only to **permanently erase** that disposable database.
 
-## Configuration
+## Architecture and trade-offs
 
-Backend environment variables:
+The React 18 client uses TypeScript, Vite, Tailwind CSS and Axios. Controllers in Spring Boot 3.5 receive JSON, services enforce ownership and transactions, and Spring Data JPA and JDBC persist to MySQL. The server and database run as separate processes.
 
-| Variable | Default |
+| Decision | Behavior |
 | --- | --- |
-| `DB_URL` | `jdbc:mysql://localhost:3306/personal_crm?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC` |
-| `DB_USERNAME` | `personal_crm` |
-| `DB_PASSWORD` | `personal_crm` |
-| `JWT_SECRET` | `personal-crm-local-jwt-secret-key-change-me` |
-| `JWT_ISSUER` | `personal-crm` |
-| `JWT_EXPIRATION_SECONDS` | `3600` |
+| User isolation | Spring Security verifies the bearer token. The server scopes lookups to its account ID. Records owned by other users appear missing. |
+| Session lifecycle | The API checks expiry and account revision. Credential changes return a new token. Logout revokes the account's sessions. |
+| Reliable imports | Parsing stays in the browser. A contact and its receipt commit together. Account, SHA-256 of the original file and record number identify a submission. An identical retry returns 204. A changed payload at that position returns 409. |
+| Transactional edits | Contact details, birthday and submitted relation lists change together. A failed write rolls back the transaction. |
+| Optimistic concurrency | Updates require the current version. Send it on deletes as well. A stale write returns 409. The edit screen keeps the draft available to copy before reloading. |
 
-Frontend environment variables:
+### Configuration and API
 
-| Variable | Default |
-| --- | --- |
-| `VITE_API_BASE_URL` | `/api` |
+Spring reads `DB_URL` (JDBC URL), `DB_USERNAME`, `DB_PASSWORD` and `JWT_SECRET` (at least 32 UTF-8 bytes) at startup. Optional `JWT_ISSUER` defaults to `personal-crm`. `JWT_EXPIRATION_SECONDS` defaults to 3600 and accepts 1–86400. The database connection uses UTC. Enter appointments as local date-times without an offset. Vite reads `VITE_API_BASE_URL` at development startup or build time. Keep the default same-origin `/api` path. Never place secrets in client variables.
 
-## Testing
+[OpenAPI 3.0.3](backend/openapi.yaml) describes all 46 operations. Use a local OpenAPI viewer or import the file into an HTTP client. Register at `POST /api/auth/register` with `name`, `email` and `password`, then send `email` and `password` to `POST /api/auth/login`. Send the returned token as `Authorization: Bearer <token>` on private requests such as `GET /api/contacts`. Use a fresh password of at least eight characters and at most 72 UTF-8 bytes.
 
-The backend test suite covers authentication, credential updates, JWT token handling, protected route authorization, contact persistence, contact API behavior, birthday synchronization, academic formation behavior, occupation behavior, important date behavior, appointment behavior, special date behavior, dashboard summaries, group behavior, group membership behavior, ownership isolation, request validation, repository persistence, password hashing, duplicate email protection, and Flyway migration startup with H2.
+## Verification
 
-The frontend test suite covers API adapter mapping, special date calculations, group payload normalization, appointment payload normalization, and contact import parsing for supported export formats.
+Run each line from the repository root. The backend suite uses H2. The optional smoke test requires Python 3.11+ and the running API on a **disposable MySQL schema**. It creates test accounts and records.
 
 ```bash
-cd backend
-mvn test
+(cd backend && mvn -B -ntp -DfailIfNoTests=true clean verify dependency:tree -DoutputFile=target/tree.txt)
+python3 .github/checks/audit_maven.py backend/target/tree.txt
+(cd frontend && npm run typecheck && npm test && npm run build && npm audit)
+python3 .github/checks/mysql_smoke.py
 ```
 
-```bash
-cd frontend
-npm test
-```
+The [verification workflow](.github/workflows/verify.yml) also provisions MySQL and checks the migration version. See the [security review](SECURITY.md) for the Maven advisory decisions and remaining risks.
+
+## Limits
+
+- The import preview accepts UTF-8 CSV and simple vCard files up to 1 MiB and 500 records. It does not deduplicate people across changed files or ordinary creation requests. Leaving the preview loses unsaved edits and selections. The current request may still commit.
+- Lists are unpaginated. Group membership may require extra requests. Deletes without a version cannot detect stale data.
+- Session storage is readable by same-origin scripts. Offline logout cannot guarantee remote revocation. This is a local portfolio application. Review security and privacy controls before hosting it or using real contacts.
 
 ## License
 
-This project is proprietary software. The source code, documentation, database
-schema, user interface, and related assets are protected by the Proprietary SaaS
-License in the `LICENSE` file.
-
-The project may not be copied, modified, distributed, sublicensed, sold, or used
-commercially without prior written permission from the copyright holder.
+[MIT](LICENSE) for the original work. See [third-party notices](THIRD_PARTY_NOTICES.md).

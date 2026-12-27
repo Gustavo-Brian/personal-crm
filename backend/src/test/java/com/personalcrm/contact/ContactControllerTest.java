@@ -114,8 +114,8 @@ class ContactControllerTest {
                 .andExpect(jsonPath("$[0].organization").value("US Navy"))
                 .andExpect(jsonPath("$[0].jobTitle").value("Computer Scientist"))
                 .andExpect(jsonPath("$[0].birthday").value("1906-12-09"))
-                .andExpect(jsonPath("$[0].gender").value("FEMININO"))
-                .andExpect(jsonPath("$[0].sexuality").value("BISSEXUAL"))
+                .andExpect(jsonPath("$[0].gender").doesNotHaveJsonPath())
+                .andExpect(jsonPath("$[0].sexuality").doesNotHaveJsonPath())
                 .andExpect(jsonPath("$[0].relationship").value("Mentora profissional"))
                 .andExpect(jsonPath("$[0].phoneNumbers", hasSize(1)))
                 .andExpect(jsonPath("$[0].phoneNumbers[0].label").value("work"))
@@ -150,6 +150,7 @@ class ContactControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
+                                  "version": 0,
                                   "name": "Grace Brewster Hopper",
                                   "organization": "",
                                   "jobTitle": "Rear Admiral",
@@ -195,8 +196,8 @@ class ContactControllerTest {
                 .andExpect(jsonPath("$.name").value("Grace Brewster Hopper"))
                 .andExpect(jsonPath("$.organization").doesNotExist())
                 .andExpect(jsonPath("$.jobTitle").value("Rear Admiral"))
-                .andExpect(jsonPath("$.gender").value("OUTRO"))
-                .andExpect(jsonPath("$.sexuality").value("PREFERE_NAO_INFORMAR"))
+                .andExpect(jsonPath("$.gender").doesNotHaveJsonPath())
+                .andExpect(jsonPath("$.sexuality").doesNotHaveJsonPath())
                 .andExpect(jsonPath("$.relationship").value("Cliente"))
                 .andExpect(jsonPath("$.phoneNumbers", hasSize(2)))
                 .andExpect(jsonPath("$.phoneNumbers[0].label").value("mobile"))
@@ -255,6 +256,7 @@ class ContactControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
+                                  "version": 0,
                                   "name": "Valid Contact",
                                   "organization": "An organization name that is deliberately longer than one hundred and sixty characters so the API contract rejects it before touching the persisted contact record with extra validation text.",
                                   "jobTitle": "Engineer",
@@ -325,6 +327,7 @@ class ContactControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
+                                  "version": 0,
                                   "name": "Stolen Contact",
                                   "organization": "Nope",
                                   "jobTitle": "Nope",
@@ -358,6 +361,54 @@ class ContactControllerTest {
                 }
         );
         return ((Number) response.get("id")).longValue();
+    }
+
+    @Test
+    void importReceiptsBelongToAnAccountAndAnOrdinal() throws Exception {
+        String owner = "Bearer " + createTokenFor("Owner", "a@example.invalid");
+        String other = "Bearer " + createTokenFor("Other", "b@example.invalid");
+        String file = "/contact-imports/" + "a".repeat(64);
+        for (int row : new int[] {1, 1, 2}) {
+            mockMvc.perform(put(file + "/" + row).header(HttpHeaders.AUTHORIZATION, owner)
+                    .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"Same\"}"))
+                    .andExpect(status().isNoContent());
+        }
+        mockMvc.perform(get("/contacts").header(HttpHeaders.AUTHORIZATION, owner))
+                .andExpect(jsonPath("$", hasSize(2)));
+        mockMvc.perform(get(file).header(HttpHeaders.AUTHORIZATION, other))
+                .andExpect(jsonPath("$", hasSize(0)));
+        mockMvc.perform(put(file + "/1").header(HttpHeaders.AUTHORIZATION, owner)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"Changed\"}"))
+                .andExpect(status().isConflict());
+        mockMvc.perform(put(file + "/501").header(HttpHeaders.AUTHORIZATION, owner)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"Extra\"}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void rollsBackEarlierChangesWhenChildDoesNotBelongToContact() throws Exception {
+        String token = "Bearer " + createTokenFor("Owner", "transaction@example.invalid");
+        var created = mockMvc.perform(post("/contacts").header(HttpHeaders.AUTHORIZATION, token)
+                        .contentType(MediaType.APPLICATION_JSON).content("""
+                            {"name":"Before","birthday":"2000-01-01","occupations":[{"title":"Original"}]}
+                            """))
+                .andExpect(status().isCreated()).andReturn();
+        var contact = objectMapper.readTree(created.getResponse().getContentAsString());
+        String url = "/contacts/" + contact.get("id").asLong();
+        mockMvc.perform(put(url).header(HttpHeaders.AUTHORIZATION, token)
+                        .contentType(MediaType.APPLICATION_JSON).content("""
+                            {"version":%d,"name":"After","occupations":[],
+                             "academicFormations":[{"id":-1,"version":0,"institution":"Unknown"}]}
+                            """.formatted(contact.get("version").asLong())))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(get(url).header(HttpHeaders.AUTHORIZATION, token))
+                .andExpect(jsonPath("$.name").value("Before"))
+                .andExpect(jsonPath("$.birthday").value("2000-01-01"));
+        mockMvc.perform(get(url + "/occupations").header(HttpHeaders.AUTHORIZATION, token))
+                .andExpect(jsonPath("$[0].title").value("Original"));
+        mockMvc.perform(put(url).header(HttpHeaders.AUTHORIZATION, token)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"Stale\",\"version\":-1}"))
+                .andExpect(status().isConflict());
     }
 
     private String createTokenFor(String name, String email) {

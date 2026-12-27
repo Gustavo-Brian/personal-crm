@@ -1,17 +1,14 @@
+import { reportFailure } from '../../../core/api/client'
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   CalendarDays,
   CalendarHeart,
-  ChevronRight,
-  Clock,
   HeartHandshake,
   Mail,
   Phone,
   Plus,
-  Search,
   Trash2,
-  Users,
 } from 'lucide-react'
 import { format, isValid, parseISO } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
@@ -21,7 +18,7 @@ import {
   Avatar,
   Button,
   EmptyState,
-  Input,
+  SearchInput,
   Modal,
   Select,
   Spinner,
@@ -84,28 +81,6 @@ function SpecialDateIcon({ type }: { type: string }) {
   return <Icon size={20} />
 }
 
-function SummaryItem({
-  label,
-  value,
-  icon,
-}: {
-  label: string
-  value: string | number
-  icon: React.ReactNode
-}) {
-  return (
-    <div className="card p-4 flex items-center gap-3">
-      <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-primary-500/10 text-primary-500">
-        {icon}
-      </div>
-      <div>
-        <p className="text-xs text-gray-400">{label}</p>
-        <p className="text-lg font-bold text-gray-900 dark:text-gray-100">{value}</p>
-      </div>
-    </div>
-  )
-}
-
 function ContactRow({
   contact,
   onRemove,
@@ -131,7 +106,7 @@ function ContactRow({
           onClick={onRemove}
           disabled={removing}
           className="w-8 h-8 rounded-xl flex items-center justify-center text-gray-400 hover:text-danger-500 hover:bg-danger-500/10 transition-colors disabled:opacity-40"
-          title="Remover contato desta data"
+          aria-label={"Remover " + contact.fullName + " desta data"}
         >
           {removing ? <Spinner size="sm" /> : <Trash2 size={14} />}
         </button>
@@ -165,21 +140,21 @@ function SpecialDateCard({
             <SpecialDateIcon type={specialDate.type} />
           </div>
           <div className="min-w-0 flex-1">
-            <div className="flex items-start justify-between gap-3">
+            <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="min-w-0">
                 <h3 className="text-sm font-bold text-gray-900 dark:text-gray-100 break-words">{specialDate.name}</h3>
                 <p className="text-xs text-gray-400 mt-0.5">{formatDate(specialDate.date)}</p>
               </div>
               <span
-                className="shrink-0 text-[11px] font-semibold px-2 py-1 rounded-full"
-                style={{ backgroundColor: `${color}18`, color }}
+                className="shrink-0 text-xs font-semibold px-2 py-1 rounded-full"
+                style={{ backgroundColor: color + "16", color: "var(--ink)" }}
               >
                 {formatDistance(specialDate.daysUntil)}
               </span>
             </div>
             <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">{specialDate.description}</p>
             <div className="flex flex-wrap gap-2 mt-3">
-              <span className="badge" style={{ backgroundColor: `${color}18`, color, borderColor: `${color}35` }}>
+              <span className="badge" style={{ backgroundColor: color + "16", color: "var(--ink)" }}>
                 {CATEGORY_LABEL[specialDate.type] ?? specialDate.type}
               </span>
               <span className="badge border-gray-200 dark:border-dark-border text-gray-500 dark:text-gray-400">
@@ -204,7 +179,7 @@ function SpecialDateCard({
 
         <button
           type="button"
-          onClick={() => onAdd(specialDate)}
+          aria-label={"Associar contato a " + specialDate.name} onClick={() => onAdd(specialDate)}
           className="w-full flex items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-primary-500 bg-primary-500/10 hover:bg-primary-500/15 transition-colors"
         >
           <Plus size={14} />
@@ -291,7 +266,6 @@ export default function SpecialDatesPage() {
   ]
 
   const totalAssociations = dates.reduce((total, date) => total + date.contacts.length, 0)
-  const nextDate = dates[0]
 
   function openAddModal(date: SpecialDate) {
     setSelectedDate(date)
@@ -305,6 +279,8 @@ export default function SpecialDatesPage() {
       await specialDatesApi.addContact(Number(selectedContact), selectedDate.code)
       setSelectedDate(null)
       await load()
+    } catch (error) {
+      reportFailure(error)
     } finally {
       setSaving(false)
     }
@@ -322,48 +298,24 @@ export default function SpecialDatesPage() {
             : item,
         ),
       )
+    } catch (error) {
+      reportFailure(error)
     } finally {
       setRemovingAssociation(null)
     }
   }
 
   return (
-    <div className="space-y-5 animate-fade-in">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="text-lg font-bold text-gray-900 dark:text-gray-100">Celebrações</h1>
-          <p className="text-xs text-gray-400 mt-0.5">
-            Acompanhe datas recorrentes e vincule contatos aos momentos que pedem uma mensagem.
-          </p>
-        </div>
-        <div className="flex items-center gap-2 text-xs text-gray-400">
-          <Clock size={14} />
-          <span>{dates.length} data{dates.length === 1 ? '' : 's'} no período</span>
-        </div>
+    <div className="space-y-5">
+      <header className="page-heading">
+        <h2>Celebrações</h2>
+        {!loading && !error && <p className="muted">{dates.length} no período · {totalAssociations} {totalAssociations === 1 ? 'vínculo' : 'vínculos'}</p>}
+      </header>
+      <div className="grid sm:grid-cols-[1fr_11rem] gap-3">
+        <SearchInput placeholder="Data, categoria ou contato" value={search} onChange={setSearch} />
+        <Select allowEmpty={false} aria-label="Período" options={PERIOD_OPTIONS} value={period}
+          onChange={e => setPeriod(e.target.value as PeriodFilter)} />
       </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <SummaryItem label="Próxima data" value={nextDate ? nextDate.name : 'Nenhuma'} icon={<CalendarHeart size={18} />} />
-        <SummaryItem label="Contatos associados" value={totalAssociations} icon={<Users size={18} />} />
-        <SummaryItem label="Janela selecionada" value={PERIOD_OPTIONS.find((option) => option.value === period)?.label ?? '90 dias'} icon={<CalendarDays size={18} />} />
-      </div>
-
-      <div className="card p-4">
-        <div className="grid grid-cols-1 md:grid-cols-[1fr_180px] gap-3">
-          <Input
-            icon={<Search size={16} />}
-            placeholder="Buscar por data, categoria ou contato"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-          />
-          <Select
-            options={PERIOD_OPTIONS}
-            value={period}
-            onChange={(event) => setPeriod(event.target.value as PeriodFilter)}
-          />
-        </div>
-      </div>
-
       {loading ? (
         <div className="flex justify-center py-16"><Spinner size="lg" /></div>
       ) : error ? (
@@ -384,7 +336,7 @@ export default function SpecialDatesPage() {
           {sections.filter((section) => section.dates.length > 0).map((section) => (
             <section key={section.id} className="space-y-3">
               <div className="flex items-center justify-between">
-                <h2 className={`text-xs font-bold uppercase tracking-widest ${section.tone}`}>{section.title}</h2>
+                <h2 className={`text-xs font-bold uppercase tracking-wide ${section.tone}`}>{section.title}</h2>
                 <span className="text-xs text-gray-400">{section.dates.length}</span>
               </div>
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
@@ -405,7 +357,7 @@ export default function SpecialDatesPage() {
 
       <Modal
         open={!!selectedDate}
-        onClose={() => setSelectedDate(null)}
+        onClose={() => !saving && setSelectedDate(null)}
         title={selectedDate ? `Associar contato a ${selectedDate.name}` : 'Associar contato'}
         size="sm"
       >

@@ -103,6 +103,7 @@ class ImportantDateControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
+                                  "version": 0,
                                   "title": "Conference follow-up",
                                   "date": "2026-07-20",
                                   "type": "WORK",
@@ -175,6 +176,7 @@ class ImportantDateControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
+                                  "version": 0,
                                   "title": "Changed date",
                                   "date": "2026-08-02",
                                   "type": "OTHER",

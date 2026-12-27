@@ -5,6 +5,10 @@ import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
 
 public record AcademicFormationRequest(
+        Long id,
+        Long version,
+        @jakarta.validation.constraints.Pattern(regexp = "CURSANDO|CONCLUIDO|TRANCADO|ABANDONADO")
+        String status,
         @NotBlank(message = "Institution is required")
         @Size(max = 160, message = "Institution must have at most 160 characters")
         String institution,

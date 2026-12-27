@@ -1,0 +1,1873 @@
+openapi: 3.0.3
+info:
+  title: Personal CRM API
+  version: 0.0.1-SNAPSHOT
+  description: JSON over HTTP. Lists are unpaginated. Use the current version on updates. 400 invalid data,
+    401 authentication required or expired, 404 missing or outside your account, 409 conflict, 503 storage
+    unavailable. Some security or framework responses may have an empty or different body.
+servers:
+- url: http://127.0.0.1:8080/api
+security:
+- bearer: []
+paths:
+  /appointments:
+    get:
+      operationId: listAppointments
+      tags:
+      - Appointment
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AppointmentResponse'
+        default:
+          $ref: '#/components/responses/Failure'
+    post:
+      operationId: createAppointment
+      tags:
+      - Appointment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AppointmentRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppointmentResponse'
+        default:
+          $ref: '#/components/responses/Failure'
+  /appointments/upcoming:
+    get:
+      operationId: listUpcomingAppointments
+      tags:
+      - Appointment
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AppointmentResponse'
+        default:
+          $ref: '#/components/responses/Failure'
+  /appointments/{id}:
+    parameters:
+    - in: path
+      name: id
+      required: true
+      schema:
+        type: integer
+        format: int64
+    get:
+      operationId: getAppointment
+      tags:
+      - Appointment
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppointmentResponse'
+        default:
+          $ref: '#/components/responses/Failure'
+    put:
+      operationId: updateAppointment
+      tags:
+      - Appointment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+              - $ref: '#/components/schemas/AppointmentRequest'
+              - type: object
+                required:
+                - version
+                properties:
+                  version:
+                    type: integer
+                    format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppointmentResponse'
+        default:
+          $ref: '#/components/responses/Failure'
+    delete:
+      operationId: deleteAppointment
+      tags:
+      - Appointment
+      parameters:
+      - name: version
+        in: query
+        schema:
+          type: integer
+          format: int64
+        description: Current version, strongly recommended to prevent stale deletion.
+      responses:
+        '204':
+          description: No content
+        default:
+          $ref: '#/components/responses/Failure'
+  /auth/register:
+    post:
+      operationId: register
+      tags:
+      - Auth
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterUserRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegisteredUserResponse'
+        default:
+          $ref: '#/components/responses/Failure'
+  /auth/login:
+    post:
+      operationId: login
+      tags:
+      - Auth
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthenticatedUserResponse'
+        default:
+          $ref: '#/components/responses/Failure'
+  /auth/logout:
+    post:
+      operationId: logout
+      tags:
+      - Auth
+      description: Revoke all sessions of this account.
+      responses:
+        '204':
+          description: No content
+        default:
+          $ref: '#/components/responses/Failure'
+  /auth/credentials:
+    put:
+      operationId: updateCredentials
+      tags:
+      - Auth
+      description: Confirm the current password. Replace the bearer token with the returned one, invalidating
+        previous sessions.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateCredentialsRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthenticatedUserResponse'
+        default:
+          $ref: '#/components/responses/Failure'
+  /contacts/{contactId}/academic-formations:
+    parameters:
+    - in: path
+      name: contactId
+      required: true
+      schema:
+        type: integer
+        format: int64
+    get:
+      operationId: listFormations
+      tags:
+      - AcademicFormation
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AcademicFormationResponse'
+        default:
+          $ref: '#/components/responses/Failure'
+    post:
+      operationId: createFormation
+      tags:
+      - AcademicFormation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AcademicFormationRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AcademicFormationResponse'
+        default:
+          $ref: '#/components/responses/Failure'
+  /contacts/{contactId}/academic-formations/{formationId}:
+    parameters:
+    - in: path
+      name: contactId
+      required: true
+      schema:
+        type: integer
+        format: int64
+    - in: path
+      name: formationId
+      required: true
+      schema:
+        type: integer
+        format: int64
+    get:
+      operationId: getFormation
+      tags:
+      - AcademicFormation
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AcademicFormationResponse'
+        default:
+          $ref: '#/components/responses/Failure'
+    put:
+      operationId: updateFormation
+      tags:
+      - AcademicFormation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+              - $ref: '#/components/schemas/AcademicFormationRequest'
+              - type: object
+                required:
+                - version
+                properties:
+                  version:
+                    type: integer
+                    format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AcademicFormationResponse'
+        default:
+          $ref: '#/components/responses/Failure'
+    delete:
+      operationId: deleteFormation
+      tags:
+      - AcademicFormation
+      parameters:
+      - name: version
+        in: query
+        schema:
+          type: integer
+          format: int64
+        description: Current version, strongly recommended to prevent stale deletion.
+      responses:
+        '204':
+          description: No content
+        default:
+          $ref: '#/components/responses/Failure'
+  /contacts:
+    get:
+      operationId: listContacts
+      tags:
+      - Contact
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ContactResponse'
+        default:
+          $ref: '#/components/responses/Failure'
+    post:
+      operationId: createContact
+      tags:
+      - Contact
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContactRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContactResponse'
+        default:
+          $ref: '#/components/responses/Failure'
+  /contacts/{id}:
+    parameters:
+    - in: path
+      name: id
+      required: true
+      schema:
+        type: integer
+        format: int64
+    get:
+      operationId: getContact
+      tags:
+      - Contact
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContactResponse'
+        default:
+          $ref: '#/components/responses/Failure'
+    put:
+      operationId: updateContact
+      tags:
+      - Contact
+      description: Replace contact details. Omitted relation lists preserve them. Supplied lists replace them,
+        including empty arrays. Retained children need their id and version.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+              - $ref: '#/components/schemas/ContactRequest'
+              - type: object
+                required:
+                - version
+                properties:
+                  version:
+                    type: integer
+                    format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContactResponse'
+        default:
+          $ref: '#/components/responses/Failure'
+    delete:
+      operationId: deleteContact
+      tags:
+      - Contact
+      parameters:
+      - name: version
+        in: query
+        schema:
+          type: integer
+          format: int64
+        description: Current version, strongly recommended to prevent stale deletion.
+      responses:
+        '204':
+          description: No content
+        default:
+          $ref: '#/components/responses/Failure'
+  /contact-imports/{file}:
+    parameters:
+    - in: path
+      name: file
+      required: true
+      schema:
+        type: string
+        pattern: ^[a-f0-9]{64}$
+    get:
+      operationId: confirmed
+      tags:
+      - ContactImport
+      description: File key is lowercase SHA-256 of the exact bytes. Record numbers start at 1. Matching repeats
+        return 204. A different payload at a confirmed position returns 409. GET returns confirmed positions
+        for the current account.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: integer
+                  format: int32
+        default:
+          $ref: '#/components/responses/Failure'
+  /contact-imports/{file}/{row}:
+    parameters:
+    - in: path
+      name: file
+      required: true
+      schema:
+        type: string
+        pattern: ^[a-f0-9]{64}$
+    - in: path
+      name: row
+      required: true
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 500
+    put:
+      operationId: save
+      tags:
+      - ContactImport
+      description: File key is lowercase SHA-256 of the exact bytes. Record numbers start at 1. Matching repeats
+        return 204. A different payload at a confirmed position returns 409. GET returns confirmed positions
+        for the current account.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContactRequest'
+      responses:
+        '204':
+          description: No content
+        default:
+          $ref: '#/components/responses/Failure'
+  /contacts/{contactId}/occupations:
+    parameters:
+    - in: path
+      name: contactId
+      required: true
+      schema:
+        type: integer
+        format: int64
+    get:
+      operationId: listOccupations
+      tags:
+      - ContactOccupation
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ContactOccupationResponse'
+        default:
+          $ref: '#/components/responses/Failure'
+    post:
+      operationId: createOccupation
+      tags:
+      - ContactOccupation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContactOccupationRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContactOccupationResponse'
+        default:
+          $ref: '#/components/responses/Failure'
+  /contacts/{contactId}/occupations/{occupationId}:
+    parameters:
+    - in: path
+      name: contactId
+      required: true
+      schema:
+        type: integer
+        format: int64
+    - in: path
+      name: occupationId
+      required: true
+      schema:
+        type: integer
+        format: int64
+    get:
+      operationId: getOccupation
+      tags:
+      - ContactOccupation
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContactOccupationResponse'
+        default:
+          $ref: '#/components/responses/Failure'
+    put:
+      operationId: updateOccupation
+      tags:
+      - ContactOccupation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+              - $ref: '#/components/schemas/ContactOccupationRequest'
+              - type: object
+                required:
+                - version
+                properties:
+                  version:
+                    type: integer
+                    format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContactOccupationResponse'
+        default:
+          $ref: '#/components/responses/Failure'
+    delete:
+      operationId: deleteOccupation
+      tags:
+      - ContactOccupation
+      parameters:
+      - name: version
+        in: query
+        schema:
+          type: integer
+          format: int64
+        description: Current version, strongly recommended to prevent stale deletion.
+      responses:
+        '204':
+          description: No content
+        default:
+          $ref: '#/components/responses/Failure'
+  /contacts/{contactId}/important-dates:
+    parameters:
+    - in: path
+      name: contactId
+      required: true
+      schema:
+        type: integer
+        format: int64
+    get:
+      operationId: listImportantDates
+      tags:
+      - ImportantDate
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ImportantDateResponse'
+        default:
+          $ref: '#/components/responses/Failure'
+    post:
+      operationId: createImportantDate
+      tags:
+      - ImportantDate
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ImportantDateRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportantDateResponse'
+        default:
+          $ref: '#/components/responses/Failure'
+  /contacts/{contactId}/important-dates/{importantDateId}:
+    parameters:
+    - in: path
+      name: contactId
+      required: true
+      schema:
+        type: integer
+        format: int64
+    - in: path
+      name: importantDateId
+      required: true
+      schema:
+        type: integer
+        format: int64
+    get:
+      operationId: getImportantDate
+      tags:
+      - ImportantDate
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportantDateResponse'
+        default:
+          $ref: '#/components/responses/Failure'
+    put:
+      operationId: updateImportantDate
+      tags:
+      - ImportantDate
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+              - $ref: '#/components/schemas/ImportantDateRequest'
+              - type: object
+                required:
+                - version
+                properties:
+                  version:
+                    type: integer
+                    format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportantDateResponse'
+        default:
+          $ref: '#/components/responses/Failure'
+    delete:
+      operationId: deleteImportantDate
+      tags:
+      - ImportantDate
+      parameters:
+      - name: version
+        in: query
+        schema:
+          type: integer
+          format: int64
+        description: Current version, strongly recommended to prevent stale deletion.
+      responses:
+        '204':
+          description: No content
+        default:
+          $ref: '#/components/responses/Failure'
+  /dashboard/important-dates:
+    get:
+      operationId: getImportantDates
+      tags:
+      - Dashboard
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DashboardUpcomingEventResponse'
+        default:
+          $ref: '#/components/responses/Failure'
+  /dashboard/summary:
+    get:
+      operationId: getSummary
+      tags:
+      - Dashboard
+      parameters:
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          format: int32
+        description: Default 10, maximum 20.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardSummaryResponse'
+        default:
+          $ref: '#/components/responses/Failure'
+  /groups:
+    get:
+      operationId: listGroups
+      tags:
+      - Group
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/GroupResponse'
+        default:
+          $ref: '#/components/responses/Failure'
+    post:
+      operationId: createGroup
+      tags:
+      - Group
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GroupRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GroupResponse'
+        default:
+          $ref: '#/components/responses/Failure'
+  /groups/{id}:
+    parameters:
+    - in: path
+      name: id
+      required: true
+      schema:
+        type: integer
+        format: int64
+    get:
+      operationId: getGroup
+      tags:
+      - Group
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GroupResponse'
+        default:
+          $ref: '#/components/responses/Failure'
+    put:
+      operationId: updateGroup
+      tags:
+      - Group
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+              - $ref: '#/components/schemas/GroupRequest'
+              - type: object
+                required:
+                - version
+                properties:
+                  version:
+                    type: integer
+                    format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GroupResponse'
+        default:
+          $ref: '#/components/responses/Failure'
+    delete:
+      operationId: deleteGroup
+      tags:
+      - Group
+      parameters:
+      - name: version
+        in: query
+        schema:
+          type: integer
+          format: int64
+        description: Current version, strongly recommended to prevent stale deletion.
+      responses:
+        '204':
+          description: No content
+        default:
+          $ref: '#/components/responses/Failure'
+  /groups/{groupId}/contacts:
+    parameters:
+    - in: path
+      name: groupId
+      required: true
+      schema:
+        type: integer
+        format: int64
+    get:
+      operationId: listGroupContacts
+      tags:
+      - Group
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ContactResponse'
+        default:
+          $ref: '#/components/responses/Failure'
+  /groups/{groupId}/contacts/{contactId}:
+    parameters:
+    - in: path
+      name: groupId
+      required: true
+      schema:
+        type: integer
+        format: int64
+    - in: path
+      name: contactId
+      required: true
+      schema:
+        type: integer
+        format: int64
+    post:
+      operationId: addContactToGroup
+      tags:
+      - Group
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContactResponse'
+        default:
+          $ref: '#/components/responses/Failure'
+    delete:
+      operationId: removeContactFromGroup
+      tags:
+      - Group
+      responses:
+        '204':
+          description: No content
+        default:
+          $ref: '#/components/responses/Failure'
+  /special-dates:
+    get:
+      operationId: listSpecialDates
+      tags:
+      - SpecialDate
+      parameters:
+      - name: year
+        in: query
+        schema:
+          type: integer
+          format: int32
+        description: Calendar year, defaults to current year.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SpecialDateResponse'
+        default:
+          $ref: '#/components/responses/Failure'
+  /contacts/{contactId}/special-dates:
+    parameters:
+    - in: path
+      name: contactId
+      required: true
+      schema:
+        type: integer
+        format: int64
+    get:
+      operationId: listContactSpecialDates
+      tags:
+      - SpecialDate
+      parameters:
+      - name: year
+        in: query
+        schema:
+          type: integer
+          format: int32
+        description: Calendar year, defaults to current year.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ContactSpecialDateResponse'
+        default:
+          $ref: '#/components/responses/Failure'
+    post:
+      operationId: associateContactWithSpecialDate
+      tags:
+      - SpecialDate
+      parameters:
+      - name: year
+        in: query
+        schema:
+          type: integer
+          format: int32
+        description: Calendar year, defaults to current year.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContactSpecialDateRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContactSpecialDateResponse'
+        default:
+          $ref: '#/components/responses/Failure'
+  /contacts/{contactId}/special-dates/{associationId}:
+    parameters:
+    - in: path
+      name: contactId
+      required: true
+      schema:
+        type: integer
+        format: int64
+    - in: path
+      name: associationId
+      required: true
+      schema:
+        type: integer
+        format: int64
+    delete:
+      operationId: removeContactSpecialDate
+      tags:
+      - SpecialDate
+      responses:
+        '204':
+          description: No content
+        default:
+          $ref: '#/components/responses/Failure'
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  responses:
+    Failure:
+      description: Request failed. Check the HTTP status before parsing an optional error body.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+  schemas:
+    AppointmentRequest:
+      type: object
+      properties:
+        version:
+          type: integer
+          format: int64
+          nullable: true
+        title:
+          type: string
+          minLength: 1
+          maxLength: 160
+        startsAt:
+          type: string
+          description: Local time without offset, e.g. 2030-02-01T14:30:00.
+        endsAt:
+          type: string
+          description: Local time without offset, e.g. 2030-02-01T14:30:00.
+          nullable: true
+        location:
+          type: string
+          nullable: true
+          maxLength: 255
+        description:
+          type: string
+          nullable: true
+          maxLength: 1000
+        contactId:
+          type: integer
+          format: int64
+          nullable: true
+      required:
+      - title
+      - startsAt
+    AppointmentResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          nullable: true
+        version:
+          type: integer
+          format: int64
+        contactId:
+          type: integer
+          format: int64
+          nullable: true
+        title:
+          type: string
+          nullable: true
+        startsAt:
+          type: string
+          description: Local time without offset, e.g. 2030-02-01T14:30:00.
+          nullable: true
+        endsAt:
+          type: string
+          description: Local time without offset, e.g. 2030-02-01T14:30:00.
+          nullable: true
+        location:
+          type: string
+          nullable: true
+        description:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          description: Local time without offset, e.g. 2030-02-01T14:30:00.
+          nullable: true
+        updatedAt:
+          type: string
+          description: Local time without offset, e.g. 2030-02-01T14:30:00.
+          nullable: true
+    AuthenticatedUserResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          nullable: true
+        name:
+          type: string
+          nullable: true
+        email:
+          type: string
+          nullable: true
+        token:
+          type: string
+          nullable: true
+        expiresAt:
+          type: string
+          format: date-time
+          nullable: true
+        tokenType:
+          type: string
+          nullable: true
+    LoginRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          minLength: 1
+          maxLength: 255
+          format: email
+        password:
+          type: string
+          minLength: 8
+          maxLength: 72
+          format: password
+          writeOnly: true
+          description: Up to 72 UTF-8 bytes.
+      required:
+      - email
+      - password
+    RegisterUserRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        email:
+          type: string
+          minLength: 1
+          maxLength: 255
+          format: email
+        password:
+          type: string
+          minLength: 8
+          maxLength: 72
+          format: password
+          writeOnly: true
+          description: Up to 72 UTF-8 bytes.
+      required:
+      - name
+      - email
+      - password
+    RegisteredUserResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          nullable: true
+        name:
+          type: string
+          nullable: true
+        email:
+          type: string
+          nullable: true
+    UpdateCredentialsRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        email:
+          type: string
+          minLength: 1
+          maxLength: 255
+          format: email
+        currentPassword:
+          type: string
+          minLength: 8
+          maxLength: 72
+          format: password
+          writeOnly: true
+          description: Up to 72 UTF-8 bytes.
+        newPassword:
+          type: string
+          nullable: true
+          minLength: 8
+          maxLength: 72
+          format: password
+          writeOnly: true
+          description: Up to 72 UTF-8 bytes.
+      required:
+      - name
+      - email
+      - currentPassword
+    ApiError:
+      type: object
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: string
+      example:
+        message: Write conflict. Reload and review the current data.
+        errors: {}
+    AcademicFormationRequest:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          nullable: true
+        version:
+          type: integer
+          format: int64
+          nullable: true
+        status:
+          type: string
+          nullable: true
+          enum:
+          - CURSANDO
+          - CONCLUIDO
+          - TRANCADO
+          - ABANDONADO
+          - null
+        institution:
+          type: string
+          minLength: 1
+          maxLength: 160
+        degree:
+          type: string
+          nullable: true
+          maxLength: 120
+        fieldOfStudy:
+          type: string
+          nullable: true
+          maxLength: 160
+        startDate:
+          type: string
+          format: date
+          nullable: true
+        endDate:
+          type: string
+          format: date
+          nullable: true
+        description:
+          type: string
+          nullable: true
+          maxLength: 1000
+      required:
+      - institution
+    AcademicFormationResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          nullable: true
+        version:
+          type: integer
+          format: int64
+        status:
+          type: string
+          nullable: true
+        contactId:
+          type: integer
+          format: int64
+          nullable: true
+        institution:
+          type: string
+          nullable: true
+        degree:
+          type: string
+          nullable: true
+        fieldOfStudy:
+          type: string
+          nullable: true
+        startDate:
+          type: string
+          format: date
+          nullable: true
+        endDate:
+          type: string
+          format: date
+          nullable: true
+        description:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          description: Local time without offset, e.g. 2030-02-01T14:30:00.
+          nullable: true
+        updatedAt:
+          type: string
+          description: Local time without offset, e.g. 2030-02-01T14:30:00.
+          nullable: true
+    ContactAddressRequest:
+      type: object
+      properties:
+        street:
+          type: string
+          nullable: true
+          maxLength: 255
+        city:
+          type: string
+          nullable: true
+          maxLength: 120
+        state:
+          type: string
+          nullable: true
+          maxLength: 120
+        postalCode:
+          type: string
+          nullable: true
+          maxLength: 40
+        country:
+          type: string
+          nullable: true
+          maxLength: 120
+    ContactAddressResponse:
+      type: object
+      properties:
+        street:
+          type: string
+          nullable: true
+        city:
+          type: string
+          nullable: true
+        state:
+          type: string
+          nullable: true
+        postalCode:
+          type: string
+          nullable: true
+        country:
+          type: string
+          nullable: true
+    ContactEmailRequest:
+      type: object
+      properties:
+        label:
+          type: string
+          nullable: true
+          maxLength: 80
+        email:
+          type: string
+          minLength: 1
+          maxLength: 255
+          format: email
+      required:
+      - email
+    ContactEmailResponse:
+      type: object
+      properties:
+        label:
+          type: string
+          nullable: true
+        email:
+          type: string
+          nullable: true
+    ContactOccupationRequest:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          nullable: true
+        version:
+          type: integer
+          format: int64
+          nullable: true
+        title:
+          type: string
+          minLength: 1
+          maxLength: 120
+        organization:
+          type: string
+          nullable: true
+          maxLength: 160
+        area:
+          type: string
+          nullable: true
+          maxLength: 120
+        startDate:
+          type: string
+          format: date
+          nullable: true
+        endDate:
+          type: string
+          format: date
+          nullable: true
+        currentRole:
+          type: boolean
+        description:
+          type: string
+          nullable: true
+          maxLength: 1000
+      required:
+      - title
+    ContactOccupationResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          nullable: true
+        version:
+          type: integer
+          format: int64
+        contactId:
+          type: integer
+          format: int64
+          nullable: true
+        title:
+          type: string
+          nullable: true
+        organization:
+          type: string
+          nullable: true
+        area:
+          type: string
+          nullable: true
+        startDate:
+          type: string
+          format: date
+          nullable: true
+        endDate:
+          type: string
+          format: date
+          nullable: true
+        currentRole:
+          type: boolean
+        description:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          description: Local time without offset, e.g. 2030-02-01T14:30:00.
+          nullable: true
+        updatedAt:
+          type: string
+          description: Local time without offset, e.g. 2030-02-01T14:30:00.
+          nullable: true
+    ContactPhoneRequest:
+      type: object
+      properties:
+        label:
+          type: string
+          nullable: true
+          maxLength: 80
+        number:
+          type: string
+          minLength: 1
+          maxLength: 40
+      required:
+      - number
+    ContactPhoneResponse:
+      type: object
+      properties:
+        label:
+          type: string
+          nullable: true
+        number:
+          type: string
+          nullable: true
+    ContactRequest:
+      type: object
+      properties:
+        version:
+          type: integer
+          format: int64
+          nullable: true
+        name:
+          type: string
+          minLength: 1
+          maxLength: 160
+        organization:
+          type: string
+          nullable: true
+          maxLength: 160
+        jobTitle:
+          type: string
+          nullable: true
+          maxLength: 120
+        birthday:
+          type: string
+          format: date
+          nullable: true
+        relationship:
+          type: string
+          nullable: true
+          maxLength: 80
+        phoneNumbers:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContactPhoneRequest'
+          nullable: true
+          maxItems: 20
+        emailAddresses:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContactEmailRequest'
+          nullable: true
+          maxItems: 20
+        address:
+          $ref: '#/components/schemas/ContactAddressRequest'
+        notes:
+          type: string
+          nullable: true
+          maxLength: 2000
+        instagram:
+          type: string
+          nullable: true
+          maxLength: 160
+        whatsapp:
+          type: string
+          nullable: true
+          maxLength: 160
+        twitter:
+          type: string
+          nullable: true
+          maxLength: 160
+        discord:
+          type: string
+          nullable: true
+          maxLength: 160
+        linkedin:
+          type: string
+          nullable: true
+          maxLength: 160
+        telegram:
+          type: string
+          nullable: true
+          maxLength: 160
+        tiktok:
+          type: string
+          nullable: true
+          maxLength: 160
+        occupations:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContactOccupationRequest'
+          nullable: true
+          maxItems: 100
+        academicFormations:
+          type: array
+          items:
+            $ref: '#/components/schemas/AcademicFormationRequest'
+          nullable: true
+          maxItems: 100
+        celebrations:
+          type: array
+          items:
+            $ref: '#/components/schemas/SpecialDateCode'
+          nullable: true
+          maxItems: 100
+      required:
+      - name
+      example:
+        name: Alex Vale
+        emailAddresses:
+        - email: alex@example.invalid
+    ContactResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          nullable: true
+        version:
+          type: integer
+          format: int64
+        name:
+          type: string
+          nullable: true
+        organization:
+          type: string
+          nullable: true
+        jobTitle:
+          type: string
+          nullable: true
+        birthday:
+          type: string
+          format: date
+          nullable: true
+        relationship:
+          type: string
+          nullable: true
+        phoneNumbers:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContactPhoneResponse'
+          nullable: true
+        emailAddresses:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContactEmailResponse'
+          nullable: true
+        address:
+          $ref: '#/components/schemas/ContactAddressResponse'
+        notes:
+          type: string
+          nullable: true
+        instagram:
+          type: string
+          nullable: true
+        whatsapp:
+          type: string
+          nullable: true
+        twitter:
+          type: string
+          nullable: true
+        discord:
+          type: string
+          nullable: true
+        linkedin:
+          type: string
+          nullable: true
+        telegram:
+          type: string
+          nullable: true
+        tiktok:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          description: Local time without offset, e.g. 2030-02-01T14:30:00.
+          nullable: true
+        updatedAt:
+          type: string
+          description: Local time without offset, e.g. 2030-02-01T14:30:00.
+          nullable: true
+    ImportantDateRequest:
+      type: object
+      properties:
+        version:
+          type: integer
+          format: int64
+          nullable: true
+        title:
+          type: string
+          minLength: 1
+          maxLength: 160
+        date:
+          type: string
+          format: date
+        type:
+          $ref: '#/components/schemas/ImportantDateType'
+        description:
+          type: string
+          nullable: true
+          maxLength: 1000
+      required:
+      - title
+      - date
+      - type
+    ImportantDateResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          nullable: true
+        version:
+          type: integer
+          format: int64
+        contactId:
+          type: integer
+          format: int64
+          nullable: true
+        title:
+          type: string
+          nullable: true
+        date:
+          type: string
+          format: date
+          nullable: true
+        type:
+          $ref: '#/components/schemas/ImportantDateType'
+        description:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          description: Local time without offset, e.g. 2030-02-01T14:30:00.
+          nullable: true
+        updatedAt:
+          type: string
+          description: Local time without offset, e.g. 2030-02-01T14:30:00.
+          nullable: true
+    ImportantDateType:
+      type: string
+      enum:
+      - BIRTHDAY
+      - WORK
+      - FAMILY
+      - ANNIVERSARY
+      - OTHER
+    DashboardEventType:
+      type: string
+      enum:
+      - APPOINTMENT
+      - IMPORTANT_DATE
+      - SPECIAL_DATE
+    DashboardSummaryResponse:
+      type: object
+      properties:
+        totals:
+          $ref: '#/components/schemas/DashboardTotalsResponse'
+        upcomingEvents:
+          type: array
+          items:
+            $ref: '#/components/schemas/DashboardUpcomingEventResponse'
+          nullable: true
+    DashboardTotalsResponse:
+      type: object
+      properties:
+        contacts:
+          type: integer
+          format: int64
+        groups:
+          type: integer
+          format: int64
+        appointments:
+          type: integer
+          format: int64
+        importantDates:
+          type: integer
+          format: int64
+        specialDateAssociations:
+          type: integer
+          format: int64
+    DashboardUpcomingEventResponse:
+      type: object
+      properties:
+        type:
+          $ref: '#/components/schemas/DashboardEventType'
+        sourceId:
+          type: integer
+          format: int64
+          nullable: true
+        title:
+          type: string
+          nullable: true
+        eventDate:
+          type: string
+          format: date
+          nullable: true
+        eventDateTime:
+          type: string
+          description: Local time without offset, e.g. 2030-02-01T14:30:00.
+          nullable: true
+        importantDateType:
+          type: string
+          nullable: true
+        contactId:
+          type: integer
+          format: int64
+          nullable: true
+        contactName:
+          type: string
+          nullable: true
+    GroupRequest:
+      type: object
+      properties:
+        version:
+          type: integer
+          format: int64
+          nullable: true
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        description:
+          type: string
+          nullable: true
+          maxLength: 500
+        colorHex:
+          type: string
+          nullable: true
+          pattern: ^(#[0-9A-Fa-f]{6}|\s*)$
+      required:
+      - name
+    GroupResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          nullable: true
+        version:
+          type: integer
+          format: int64
+        name:
+          type: string
+          nullable: true
+        description:
+          type: string
+          nullable: true
+        colorHex:
+          type: string
+          nullable: true
+          pattern: ^(#[0-9A-Fa-f]{6}|\s*)$
+        createdAt:
+          type: string
+          description: Local time without offset, e.g. 2030-02-01T14:30:00.
+          nullable: true
+        updatedAt:
+          type: string
+          description: Local time without offset, e.g. 2030-02-01T14:30:00.
+          nullable: true
+    ContactSpecialDateRequest:
+      type: object
+      properties:
+        code:
+          $ref: '#/components/schemas/SpecialDateCode'
+      required:
+      - code
+    ContactSpecialDateResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          nullable: true
+        contactId:
+          type: integer
+          format: int64
+          nullable: true
+        code:
+          $ref: '#/components/schemas/SpecialDateCode'
+        title:
+          type: string
+          nullable: true
+        date:
+          type: string
+          format: date
+          nullable: true
+        category:
+          $ref: '#/components/schemas/SpecialDateCategory'
+        createdAt:
+          type: string
+          description: Local time without offset, e.g. 2030-02-01T14:30:00.
+          nullable: true
+    SpecialDateCategory:
+      type: string
+      enum:
+      - HOLIDAY
+      - RELATIONSHIP
+      - OBSERVANCE
+    SpecialDateCode:
+      type: string
+      enum:
+      - NEW_YEAR
+      - CARNIVAL
+      - GOOD_FRIDAY
+      - EASTER
+      - MOTHERS_DAY
+      - VALENTINES_DAY
+      - FRIENDSHIP_DAY
+      - FATHERS_DAY
+      - CHRISTMAS
+    SpecialDateResponse:
+      type: object
+      properties:
+        code:
+          $ref: '#/components/schemas/SpecialDateCode'
+        title:
+          type: string
+          nullable: true
+        date:
+          type: string
+          format: date
+          nullable: true
+        category:
+          $ref: '#/components/schemas/SpecialDateCategory'

@@ -4,7 +4,7 @@ import GroupsPage from './pages/GroupsPage'
 
 export const groupsFeature: FeatureConfig = {
   id:    'groups',
-  label: 'Agrupamentos',
+  label: 'Grupos',
   icon:  Tags,
   path:  '/groups',
   order: 3,
@@ -12,5 +12,4 @@ export const groupsFeature: FeatureConfig = {
 }
 
 export { groupsApi } from './api'
-export { useGroups } from './hooks'
 export type { Group } from './types'

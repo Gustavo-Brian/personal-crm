@@ -5,6 +5,7 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 public record GroupRequest(
+        Long version,
         @NotBlank(message = "Group name is required")
         @Size(max = 120, message = "Group name must have at most 120 characters")
         String name,

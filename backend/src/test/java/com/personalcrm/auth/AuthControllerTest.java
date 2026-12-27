@@ -2,6 +2,7 @@ package com.personalcrm.auth;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.notNullValue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -85,7 +86,7 @@ class AuthControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(duplicateRequest))
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.message").value("Email already registered: duplicate@example.com"));
+                .andExpect(jsonPath("$.message").value("Email already registered"));
 
         assertThat(userRepository.count()).isEqualTo(1);
     }
@@ -197,6 +198,9 @@ class AuthControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.email").value("updated@example.com"));
 
+        mockMvc.perform(get("/contacts").header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .andExpect(status().isUnauthorized());
+
         assertThat(userRepository.findByEmail("original@example.com")).isEmpty();
     }
 
@@ -247,7 +251,7 @@ class AuthControllerTest {
                                   "newPassword": "new-password123"
                                 }
                                 """))
-                .andExpect(status().isUnauthorized())
+                .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("Current password is invalid"));
 
         assertThat(userRepository.findByEmail("protected@example.com")).isPresent();
@@ -275,7 +279,7 @@ class AuthControllerTest {
                                 }
                                 """))
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.message").value("Email already registered: existing@example.com"));
+                .andExpect(jsonPath("$.message").value("Email already registered"));
 
         User owner = userRepository.findByEmail("owner@example.com").orElseThrow();
         assertThat(owner.getName()).isEqualTo("Owner User");

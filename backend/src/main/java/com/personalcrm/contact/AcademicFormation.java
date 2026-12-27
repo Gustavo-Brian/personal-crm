@@ -22,6 +22,24 @@ public class AcademicFormation {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(length = 32)
+    private String status;
+
+    public String getStatus() {
+        return status;
+    }
+
+    public void updateStatus(String status) {
+        this.status = status;
+    }
+
+    @jakarta.persistence.Version
+    private long version;
+
+    public long getVersion() {
+        return version;
+    }
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "contact_id", nullable = false)
     private Contact contact;

@@ -107,6 +107,7 @@ class AcademicFormationControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
+                                  "version": 0,
                                   "institution": "MIT",
                                   "degree": "MSc",
                                   "fieldOfStudy": "Artificial Intelligence",
@@ -185,6 +186,7 @@ class AcademicFormationControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
+                                  "version": 0,
                                   "institution": "Changed University",
                                   "degree": "MBA",
                                   "fieldOfStudy": "Business",

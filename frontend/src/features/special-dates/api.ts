@@ -13,7 +13,6 @@ type BackendSpecialDate = {
 type BackendContact = {
   id: number
   name: string
-  gender?: string | null
   phoneNumbers?: Array<{ number: string }>
   emailAddresses?: Array<{ email: string }>
 }
@@ -66,7 +65,6 @@ function mapContact(contact: BackendContact): SpecialDateContact {
     id: contact.id,
     fullName: contact.name,
     firstName,
-    gender: contact.gender ?? undefined,
     phone: contact.phoneNumbers?.[0]?.number,
     email: contact.emailAddresses?.[0]?.email,
   }
@@ -128,7 +126,6 @@ async function getAssociationsByCode(contacts: BackendContact[]) {
       const associations = await apiClient
         .get<BackendContactSpecialDate[]>(`/contacts/${contact.id}/special-dates`)
         .then((response) => response.data)
-        .catch(() => [])
 
       return associations.map((association) => ({ association, contact: contactById.get(contact.id) }))
     }),
@@ -148,7 +145,7 @@ async function getAssociationsByCode(contacts: BackendContact[]) {
 async function listMappedSpecialDates(days: number) {
   const [dates, contacts] = await Promise.all([
     listSpecialDatesForCurrentAndNextYear(),
-    apiClient.get<BackendContact[]>('/contacts').then((response) => response.data).catch(() => []),
+    apiClient.get<BackendContact[]>('/contacts').then((response) => response.data),
   ])
   const associations = await getAssociationsByCode(contacts)
 

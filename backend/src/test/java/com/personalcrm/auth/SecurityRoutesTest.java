@@ -115,7 +115,16 @@ class SecurityRoutesTest {
         mockMvc.perform(get(PROTECTED_ROUTE)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.email").value("protected-user@example.com"));
+                .andExpect(jsonPath("$.id").value(jwtTokenService.getSubject(token)));
+    }
+
+    @Test
+    void logoutRevokesAnAlreadyIssuedToken() throws Exception {
+        String bearer = "Bearer " + createTokenFor("revocation@example.invalid");
+        mockMvc.perform(post("/auth/logout").header(HttpHeaders.AUTHORIZATION, bearer))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(get(PROTECTED_ROUTE).header(HttpHeaders.AUTHORIZATION, bearer))
+                .andExpect(status().isUnauthorized());
     }
 
     private String createTokenFor(String email) {
@@ -133,7 +142,7 @@ class SecurityRoutesTest {
 
         @GetMapping(PROTECTED_ROUTE)
         Map<String, String> protectedRoute(Principal principal) {
-            return Map.of("email", principal.getName());
+            return Map.of("id", principal.getName());
         }
     }
 }

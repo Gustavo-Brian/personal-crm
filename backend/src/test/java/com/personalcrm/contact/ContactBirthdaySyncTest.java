@@ -131,6 +131,7 @@ class ContactBirthdaySyncTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
+                                  "version": 0,
                                   "title": "Birthday dinner",
                                   "date": "1991-06-21",
                                   "type": "BIRTHDAY",
@@ -175,6 +176,7 @@ class ContactBirthdaySyncTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
+                                  "version": 0,
                                   "name": "Birthday Contact",
                                   "organization": "Relationship Network",
                                   "jobTitle": "Advisor",

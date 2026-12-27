@@ -1,17 +1,18 @@
 export interface ContactPhone { id: number; phone: string; type: string }
 export interface ContactEmail { id: number; email: string; type: string }
 export interface ContactAddress {
-  id: number; street?: string; number?: string; neighborhood?: string;
+  id: number; street?: string;
   city?: string; state?: string; zip?: string; country?: string
 }
 export interface GroupSummary { id: number; name: string; color: string; icon?: string }
 
 export interface Contact {
-  id: number; firstName: string; lastName: string; nickname?: string; fullName: string;
-  birthdate?: string; gender?: string; sexuality?: string; relationship?: string; celebrations?: string[];
+  version?: number
+  id: number; firstName: string; lastName: string; fullName: string;
+  birthdate?: string; relationship?: string; celebrations?: string[];
   profession?: string; company?: string; areaOfWork?: string; academicStatus?: string;
   academicCourse?: string; academicInstitution?: string; academicTitle?: string; graduationYear?: number;
-  howWeMet?: string;
+  notes?: string;
   instagram?: string; whatsapp?: string; twitter?: string; discord?: string; linkedin?: string; telegram?: string; tiktok?: string;
   occupations?: ContactOccupation[]; academicFormations?: AcademicFormation[];
   phones: ContactPhone[]; emails: ContactEmail[];
@@ -20,11 +21,12 @@ export interface Contact {
 }
 
 export interface ContactRequest {
-  firstName?: string; lastName?: string; nickname?: string;
-  birthdate?: string; gender?: string; sexuality?: string; relationship?: string;
+  version?: number
+  firstName?: string; lastName?: string;
+  birthdate?: string; relationship?: string;
   profession?: string; company?: string; areaOfWork?: string; academicStatus?: string;
   academicCourse?: string; academicInstitution?: string; academicTitle?: string; graduationYear?: number;
-  howWeMet?: string;
+  notes?: string;
   instagram?: string; whatsapp?: string; twitter?: string; discord?: string; linkedin?: string; telegram?: string; tiktok?: string;
   occupations?: ContactOccupationRequest[];
   academicFormations?: AcademicFormationRequest[];
@@ -32,20 +34,16 @@ export interface ContactRequest {
   phones?: { phone: string; type: string }[];
   emails?: { email: string; type: string }[];
   address?: {
-    street?: string; number?: string; neighborhood?: string;
+    street?: string;
     city?: string; state?: string; zip?: string; country?: string
   }
 }
 
 export interface ImportantDate {
+  version?: number
   id: number; contactId: number; contactName: string;
   date: string; nextDate?: string; type: string; description?: string;
   recurring: boolean; createdAt: string
-}
-
-export interface Note {
-  id: number; contactId: number; content: string;
-  createdAt: string; updatedAt: string
 }
 
 export interface ContactFilters {
@@ -56,6 +54,7 @@ export interface ContactFilters {
 }
 
 export interface AcademicFormation {
+  version?: number
   id: number
   level: string
   course?: string
@@ -67,6 +66,8 @@ export interface AcademicFormation {
 }
 
 export interface AcademicFormationRequest {
+  id?: number
+  version?: number
   level?: string
   course?: string
   institution?: string
@@ -77,6 +78,7 @@ export interface AcademicFormationRequest {
 }
 
 export interface ContactOccupation {
+  version?: number
   id: number
   title: string
   organization?: string
@@ -88,6 +90,8 @@ export interface ContactOccupation {
 }
 
 export interface ContactOccupationRequest {
+  id?: number
+  version?: number
   title?: string
   organization?: string
   area?: string

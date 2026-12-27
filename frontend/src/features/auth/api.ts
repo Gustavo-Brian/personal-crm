@@ -9,6 +9,6 @@ export const authApi = {
     return authApi.login(email, password)
   },
   updateCredentials: (data: {
-    currentPassword: string; name?: string; email?: string; newPassword?: string
-  }) => apiClient.put('/auth/credentials', data).then(r => r.data),
+    currentPassword: string; name: string; email: string; newPassword?: string
+  }) => apiClient.put<AuthResponse>('/auth/credentials', data).then(r => r.data),
 }

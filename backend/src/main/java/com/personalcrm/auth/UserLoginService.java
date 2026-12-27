@@ -38,7 +38,8 @@ public class UserLoginService {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new UsernameNotFoundException("User not found"));
 
-        return AuthenticatedUserResponse.from(user, jwtTokenService.generateToken(user));
+        String token = jwtTokenService.generateToken(user);
+        return AuthenticatedUserResponse.from(user, token, jwtTokenService.getExpiresAt(token));
     }
 
     private String normalizeEmail(String email) {

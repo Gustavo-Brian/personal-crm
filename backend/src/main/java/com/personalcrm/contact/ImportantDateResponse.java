@@ -5,6 +5,7 @@ import java.time.LocalDateTime;
 
 public record ImportantDateResponse(
         Long id,
+        long version,
         Long contactId,
         String title,
         LocalDate date,
@@ -17,6 +18,7 @@ public record ImportantDateResponse(
     static ImportantDateResponse from(ImportantDate importantDate) {
         return new ImportantDateResponse(
                 importantDate.getId(),
+                importantDate.getVersion(),
                 importantDate.getContact().getId(),
                 importantDate.getTitle(),
                 importantDate.getDate(),

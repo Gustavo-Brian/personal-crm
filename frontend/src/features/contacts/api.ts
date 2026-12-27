@@ -13,17 +13,15 @@ import type {
   ContactRequest,
   GroupSummary,
   ImportantDate,
-  Note,
 } from './types'
 
 type BackendContact = {
+  version?: number
   id: number
   name: string
   organization?: string | null
   jobTitle?: string | null
   birthday?: string | null
-  gender?: string | null
-  sexuality?: string | null
   relationship?: string | null
   phoneNumbers?: Array<{ id?: number; label?: string | null; number: string }>
   emailAddresses?: Array<{ id?: number; label?: string | null; email: string }>
@@ -47,6 +45,7 @@ type BackendContact = {
 }
 
 type BackendImportantDate = {
+  version?: number
   id: number
   contactId: number
   title: string
@@ -58,6 +57,8 @@ type BackendImportantDate = {
 }
 
 type BackendAcademicFormation = {
+  status?: string | null
+  version?: number
   id: number
   contactId: number
   institution?: string | null
@@ -69,6 +70,7 @@ type BackendAcademicFormation = {
 }
 
 type BackendContactOccupation = {
+  version?: number
   id: number
   contactId: number
   title: string
@@ -94,7 +96,6 @@ type BackendSpecialDateAssociation = {
 }
 
 type ImportantDateRequest = {
-  contactId?: number
   title?: string
   date: string
   type: string
@@ -102,12 +103,14 @@ type ImportantDateRequest = {
 }
 
 type BackendContactPayload = {
+  version?: number
+  occupations?: ReturnType<typeof toBackendContactOccupation>[]
+  academicFormations?: ReturnType<typeof toBackendAcademicFormation>[]
+  celebrations?: string[]
   name: string
   organization?: string | null
   jobTitle?: string | null
   birthday?: string | null
-  gender?: string | null
-  sexuality?: string | null
   relationship?: string | null
   phoneNumbers: Array<{ label?: string | null; number: string }>
   emailAddresses: Array<{ label?: string | null; email: string }>
@@ -168,10 +171,6 @@ const IMPORTANT_DATE_TYPE_BY_BACKEND: Record<BackendImportantDate['type'], strin
   OTHER: 'OUTRO',
 }
 
-const importantDateContactIndex = new Map<number, number>()
-const academicContactIndex = new Map<number, number>()
-const occupationContactIndex = new Map<number, number>()
-const noteContactIndex = new Map<number, number>()
 
 function clean(value?: string | null) {
   const trimmed = value?.trim()
@@ -239,16 +238,15 @@ export function mapBackendContact(
 
   return {
     id: contact.id,
+    version: contact.version,
     firstName,
     lastName,
     fullName: contact.name,
     birthdate: contact.birthday ?? undefined,
-    gender: contact.gender ?? undefined,
-    sexuality: contact.sexuality ?? undefined,
     relationship: contact.relationship ?? undefined,
     profession: contact.jobTitle ?? undefined,
     company: contact.organization ?? undefined,
-    howWeMet: contact.notes ?? undefined,
+    notes: contact.notes ?? undefined,
     instagram: contact.instagram ?? undefined,
     whatsapp: contact.whatsapp ?? undefined,
     twitter: contact.twitter ?? undefined,
@@ -270,8 +268,7 @@ export function toBackendContactPayload(data: ContactRequest | Contact): Backend
   const fullName = 'fullName' in data ? data.fullName : undefined
   const name = clean([data.firstName, data.lastName].filter(Boolean).join(' '))
     ?? clean(fullName)
-    ?? clean(data.nickname)
-    ?? 'Unnamed contact'
+    ?? ''
 
   const phones = (data.phones ?? [])
     .filter((phone) => clean(phone.phone))
@@ -289,11 +286,7 @@ export function toBackendContactPayload(data: ContactRequest | Contact): Backend
 
   const address = data.address && Object.values(data.address).some((value) => clean(String(value ?? '')))
     ? {
-        street: clean([
-          data.address.street,
-          data.address.number,
-          data.address.neighborhood,
-        ].filter(Boolean).join(', ')) ?? null,
+        street: clean(data.address.street) ?? null,
         city: clean(data.address.city) ?? null,
         state: clean(data.address.state) ?? null,
         postalCode: clean(data.address.zip) ?? null,
@@ -305,17 +298,19 @@ export function toBackendContactPayload(data: ContactRequest | Contact): Backend
   const jobTitle = clean(primaryOccupation?.title) ?? clean(data.profession) ?? null
 
   return {
+    version: data.version,
+    occupations: data.occupations?.map(toBackendContactOccupation),
+    academicFormations: data.academicFormations?.map(toBackendAcademicFormation),
+    celebrations: data.celebrations?.map(toBackendSpecialDateCode),
     name,
     organization,
     jobTitle,
     birthday: clean(data.birthdate) ?? null,
-    gender: clean(data.gender) ?? null,
-    sexuality: clean(data.sexuality) ?? null,
     relationship: clean(data.relationship) ?? null,
     phoneNumbers: phones,
     emailAddresses: emails,
     address,
-    notes: clean(data.howWeMet) ?? null,
+    notes: clean(data.notes) ?? null,
     instagram: clean(data.instagram) ?? null,
     whatsapp: clean(data.whatsapp) ?? null,
     twitter: clean(data.twitter) ?? null,
@@ -323,40 +318,6 @@ export function toBackendContactPayload(data: ContactRequest | Contact): Backend
     linkedin: clean(data.linkedin) ?? null,
     telegram: clean(data.telegram) ?? null,
     tiktok: clean(data.tiktok) ?? null,
-  }
-}
-
-function mergeContactPatch(current: Contact, patch: ContactRequest): ContactRequest {
-  return {
-    firstName: patch.firstName ?? current.firstName,
-    lastName: patch.lastName ?? current.lastName,
-    nickname: patch.nickname ?? current.nickname,
-    birthdate: patch.birthdate ?? current.birthdate,
-    gender: patch.gender ?? current.gender,
-    sexuality: patch.sexuality ?? current.sexuality,
-    relationship: patch.relationship ?? current.relationship,
-    profession: patch.profession ?? current.profession,
-    company: patch.company ?? current.company,
-    areaOfWork: patch.areaOfWork ?? current.areaOfWork,
-    academicStatus: patch.academicStatus ?? current.academicStatus,
-    academicCourse: patch.academicCourse ?? current.academicCourse,
-    academicInstitution: patch.academicInstitution ?? current.academicInstitution,
-    academicTitle: patch.academicTitle ?? current.academicTitle,
-    graduationYear: patch.graduationYear ?? current.graduationYear,
-    howWeMet: patch.howWeMet ?? current.howWeMet,
-    instagram: patch.instagram ?? current.instagram,
-    whatsapp: patch.whatsapp ?? current.whatsapp,
-    twitter: patch.twitter ?? current.twitter,
-    discord: patch.discord ?? current.discord,
-    linkedin: patch.linkedin ?? current.linkedin,
-    telegram: patch.telegram ?? current.telegram,
-    tiktok: patch.tiktok ?? current.tiktok,
-    occupations: patch.occupations ?? current.occupations,
-    academicFormations: patch.academicFormations ?? current.academicFormations,
-    celebrations: patch.celebrations ?? current.celebrations,
-    phones: patch.phones ?? current.phones,
-    emails: patch.emails ?? current.emails,
-    address: patch.address ?? current.address,
   }
 }
 
@@ -376,7 +337,6 @@ function filterContacts(contacts: Contact[], filters: ContactFilters = {}) {
     result = result.filter((contact) =>
       [
         contact.fullName,
-        contact.nickname,
         contact.company,
         contact.profession,
         contact.emails.map((email) => email.email).join(' '),
@@ -395,9 +355,9 @@ function filterContacts(contacts: Contact[], filters: ContactFilters = {}) {
 }
 
 function mapImportantDate(date: BackendImportantDate): ImportantDate {
-  importantDateContactIndex.set(date.id, date.contactId)
   return {
     id: date.id,
+    version: date.version,
     contactId: date.contactId,
     contactName: '',
     date: date.date,
@@ -420,23 +380,26 @@ function toBackendImportantDate(data: ImportantDateRequest) {
 }
 
 function mapAcademicFormation(formation: BackendAcademicFormation): AcademicFormation {
-  academicContactIndex.set(formation.id, formation.contactId)
   return {
     id: formation.id,
+    version: formation.version,
     level: formation.degree ?? 'OUTRO',
     course: formation.fieldOfStudy ?? undefined,
     institution: formation.institution ?? undefined,
     startYear: formation.startDate ? Number(formation.startDate.slice(0, 4)) : undefined,
     endYear: formation.endDate ? Number(formation.endDate.slice(0, 4)) : undefined,
-    status: formation.endDate ? 'CONCLUIDO' : 'CURSANDO',
+    status: formation.status ?? '',
     description: formation.description ?? undefined,
   }
 }
 
 function toBackendAcademicFormation(data: AcademicFormationRequest) {
   return {
+    id: data.id,
+    version: data.version,
+    status: clean(data.status) ?? null,
     institution: clean(data.institution) ?? 'Instituição não informada',
-    degree: clean(data.level) ?? clean(data.status) ?? null,
+    degree: clean(data.level) ?? null,
     fieldOfStudy: clean(data.course) ?? null,
     startDate: data.startYear ? `${data.startYear}-01-01` : null,
     endDate: data.endYear ? `${data.endYear}-12-31` : null,
@@ -445,9 +408,9 @@ function toBackendAcademicFormation(data: AcademicFormationRequest) {
 }
 
 function mapContactOccupation(occupation: BackendContactOccupation): ContactOccupation {
-  occupationContactIndex.set(occupation.id, occupation.contactId)
   return {
     id: occupation.id,
+    version: occupation.version,
     title: occupation.title,
     organization: occupation.organization ?? undefined,
     area: occupation.area ?? undefined,
@@ -460,6 +423,8 @@ function mapContactOccupation(occupation: BackendContactOccupation): ContactOccu
 
 function toBackendContactOccupation(data: ContactOccupationRequest) {
   return {
+    id: data.id,
+    version: data.version,
     title: clean(data.title) ?? 'Cargo não informado',
     organization: clean(data.organization) ?? null,
     area: clean(data.area) ?? null,
@@ -499,29 +464,6 @@ async function listSpecialDateKeys(contactId: number) {
     .filter(Boolean)
 }
 
-async function syncSpecialDates(contactId: number, celebrations?: string[]) {
-  if (!celebrations) return
-  const current = await apiClient.get<BackendSpecialDateAssociation[]>(`/contacts/${contactId}/special-dates`)
-  const currentCodes = new Set(current.data.map((association) => association.code))
-  const nextCodes = new Set(
-    celebrations
-      .map(toBackendSpecialDateCode)
-      .filter((code): code is string => Boolean(code)),
-  )
-
-  await Promise.all(
-    celebrations
-      .map(toBackendSpecialDateCode)
-      .filter((code): code is string => Boolean(code) && !currentCodes.has(code))
-      .map((code) => apiClient.post(`/contacts/${contactId}/special-dates`, { code })),
-  )
-  await Promise.all(
-    current.data
-      .filter((association) => !nextCodes.has(association.code))
-      .map((association) => apiClient.delete(`/contacts/${contactId}/special-dates/${association.id}`)),
-  )
-}
-
 async function listGroupsForContact(contactId: number): Promise<GroupSummary[]> {
   const groups = await apiClient.get<BackendGroup[]>('/groups').then((response) => response.data)
   const memberships = await Promise.all(
@@ -529,7 +471,6 @@ async function listGroupsForContact(contactId: number): Promise<GroupSummary[]> 
       const contacts = await apiClient
         .get<BackendContact[]>(`/groups/${group.id}/contacts`)
         .then((response) => response.data)
-        .catch(() => [])
       return contacts.some((contact) => contact.id === contactId)
         ? {
             id: group.id,
@@ -552,25 +493,15 @@ async function listOccupationsForContact(contactId: number): Promise<ContactOccu
     .then((response) => response.data.map(mapContactOccupation))
 }
 
-async function getMappedContact(id: number, options: { includeRelations?: boolean } = {}) {
+async function getMappedContact(id: number) {
   const contact = await apiClient.get<BackendContact>(`/contacts/${id}`).then((response) => response.data)
-  if (!options.includeRelations) {
-    return mapBackendContact(contact)
-  }
   const [groups, celebrations, occupations, academicFormations] = await Promise.all([
-    listGroupsForContact(id).catch(() => []),
-    listSpecialDateKeys(id).catch(() => []),
-    listOccupationsForContact(id).catch(() => []),
-    listAcademicFormations(id).catch(() => []),
+    listGroupsForContact(id),
+    listSpecialDateKeys(id),
+    listOccupationsForContact(id),
+    listAcademicFormations(id),
   ])
   return applyDetailedRelations(mapBackendContact(contact, groups, celebrations), occupations, academicFormations)
-}
-
-async function updateContactNotes(contactId: number, notes: string | null) {
-  const current = await getMappedContact(contactId, { includeRelations: true })
-  const payload = toBackendContactPayload({ ...current, howWeMet: notes ?? undefined })
-  const updated = await apiClient.put<BackendContact>(`/contacts/${contactId}`, payload).then((response) => response.data)
-  return mapBackendContact(updated, current.groups, current.celebrations)
 }
 
 export const contactsApi = {
@@ -589,7 +520,7 @@ export const contactsApi = {
           id: response.data.id,
           name: response.data.name,
           color: response.data.colorHex ?? '#3B82F6',
-        })).catch(() => undefined)
+        }))
       : undefined
 
     const mapped = contacts.map((contact) =>
@@ -599,24 +530,19 @@ export const contactsApi = {
     return makePage(filterContacts(mapped, { search, noGroup, sortBy }), page, size)
   },
 
-  get: (id: number): Promise<Contact> => getMappedContact(id, { includeRelations: true }),
+  get: (id: number): Promise<Contact> => getMappedContact(id),
 
   create: async (data: ContactRequest): Promise<Contact> => {
     const created = await apiClient.post<BackendContact>('/contacts', toBackendContactPayload(data)).then((response) => response.data)
-    await syncSpecialDates(created.id, data.celebrations)
-    return getMappedContact(created.id, { includeRelations: true })
+    return mapBackendContact(created)
   },
 
   update: async (id: number, data: ContactRequest): Promise<Contact> => {
-    const current = await getMappedContact(id, { includeRelations: true })
-    const merged = mergeContactPatch(current, data)
-    const updated = await apiClient.put<BackendContact>(`/contacts/${id}`, toBackendContactPayload(merged)).then((response) => response.data)
-    await syncSpecialDates(id, merged.celebrations)
-    const celebrations = await listSpecialDateKeys(id).catch(() => merged.celebrations ?? [])
-    return mapBackendContact(updated, current.groups, celebrations)
+    const updated = await apiClient.put<BackendContact>(`/contacts/${id}`, toBackendContactPayload(data))
+    return mapBackendContact(updated.data)
   },
 
-  delete: (id: number) => apiClient.delete(`/contacts/${id}`),
+  delete: (id: number, version?: number) => apiClient.delete(`/contacts/${id}`, { params: { version } }),
 
   listDates: (contactId: number): Promise<ImportantDate[]> =>
     apiClient.get<BackendImportantDate[]>(`/contacts/${contactId}/important-dates`)
@@ -626,94 +552,18 @@ export const contactsApi = {
     apiClient.post<BackendImportantDate>(`/contacts/${contactId}/important-dates`, toBackendImportantDate(data))
       .then((response) => mapImportantDate(response.data)),
 
-  updateDate: (id: number, data: ImportantDateRequest): Promise<ImportantDate> => {
-    const contactId = importantDateContactIndex.get(id) ?? data.contactId
-    return apiClient.put<BackendImportantDate>(`/contacts/${contactId}/important-dates/${id}`, toBackendImportantDate(data))
-      .then((response) => mapImportantDate(response.data))
-  },
-
-  deleteDate: (id: number) => {
-    const contactId = importantDateContactIndex.get(id)
-    return apiClient.delete(`/contacts/${contactId}/important-dates/${id}`)
-  },
-
-  listNotes: async (contactId: number): Promise<Note[]> => {
-    const contact = await getMappedContact(contactId)
-    if (!clean(contact.howWeMet)) return []
-    noteContactIndex.set(contactId, contactId)
-    return [{
-      id: contactId,
-      contactId,
-      content: contact.howWeMet!,
-      createdAt: contact.createdAt,
-      updatedAt: contact.updatedAt,
-    }]
-  },
-
-  createNote: async (contactId: number, content: string): Promise<Note> => {
-    const existing = await contactsApi.listNotes(contactId)
-    const nextNotes = [...existing.map((note) => note.content), content.trim()].filter(Boolean).join('\n\n')
-    const updated = await updateContactNotes(contactId, nextNotes)
-    noteContactIndex.set(contactId, contactId)
-    return {
-      id: contactId,
-      contactId,
-      content: updated.howWeMet ?? '',
-      createdAt: updated.createdAt,
-      updatedAt: updated.updatedAt,
-    }
-  },
-
-  updateNote: async (id: number, content: string): Promise<Note> => {
-    const contactId = noteContactIndex.get(id) ?? id
-    const updated = await updateContactNotes(contactId, content)
-    return {
-      id: contactId,
-      contactId,
-      content: updated.howWeMet ?? '',
-      createdAt: updated.createdAt,
-      updatedAt: updated.updatedAt,
-    }
-  },
-
-  deleteNote: async (id: number) => {
-    const contactId = noteContactIndex.get(id) ?? id
-    await updateContactNotes(contactId, null)
-  },
-
-  listAcademic: (contactId: number): Promise<AcademicFormation[]> =>
-    listAcademicFormations(contactId),
+  deleteDate: (contactId: number, id: number, version?: number) =>
+    apiClient.delete(`/contacts/${contactId}/important-dates/${id}`, { params: { version } }),
 
   addAcademic: (contactId: number, data: AcademicFormationRequest): Promise<AcademicFormation> =>
     apiClient.post<BackendAcademicFormation>(`/contacts/${contactId}/academic-formations`, toBackendAcademicFormation(data))
       .then((response) => mapAcademicFormation(response.data)),
 
-  updateAcademic: (formationId: number, data: AcademicFormationRequest): Promise<AcademicFormation> => {
-    const contactId = academicContactIndex.get(formationId)
+  updateAcademic: (contactId: number, formationId: number, data: AcademicFormationRequest): Promise<AcademicFormation> => {
     return apiClient.put<BackendAcademicFormation>(`/contacts/${contactId}/academic-formations/${formationId}`, toBackendAcademicFormation(data))
       .then((response) => mapAcademicFormation(response.data))
   },
 
-  deleteAcademic: (formationId: number) => {
-    const contactId = academicContactIndex.get(formationId)
-    return apiClient.delete(`/contacts/${contactId}/academic-formations/${formationId}`)
-  },
-
-  listOccupations: (contactId: number): Promise<ContactOccupation[]> =>
-    listOccupationsForContact(contactId),
-
-  addOccupation: (contactId: number, data: ContactOccupationRequest): Promise<ContactOccupation> =>
-    apiClient.post<BackendContactOccupation>(`/contacts/${contactId}/occupations`, toBackendContactOccupation(data))
-      .then((response) => mapContactOccupation(response.data)),
-
-  updateOccupation: (occupationId: number, data: ContactOccupationRequest): Promise<ContactOccupation> => {
-    const contactId = occupationContactIndex.get(occupationId)
-    return apiClient.put<BackendContactOccupation>(`/contacts/${contactId}/occupations/${occupationId}`, toBackendContactOccupation(data))
-      .then((response) => mapContactOccupation(response.data))
-  },
-
-  deleteOccupation: (occupationId: number) => {
-    const contactId = occupationContactIndex.get(occupationId)
-    return apiClient.delete(`/contacts/${contactId}/occupations/${occupationId}`)
-  },
+  deleteAcademic: (contactId: number, id: number, version?: number) =>
+    apiClient.delete(`/contacts/${contactId}/academic-formations/${id}`, { params: { version } }),
 }

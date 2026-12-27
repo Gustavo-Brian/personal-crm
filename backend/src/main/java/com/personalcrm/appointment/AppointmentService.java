@@ -1,5 +1,6 @@
 package com.personalcrm.appointment;
 
+import com.personalcrm.common.Revisions;
 import com.personalcrm.contact.Contact;
 import com.personalcrm.contact.ContactNotFoundException;
 import com.personalcrm.contact.ContactRepository;
@@ -8,7 +9,6 @@ import com.personalcrm.user.UserRepository;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Locale;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,8 +33,8 @@ public class AppointmentService {
     }
 
     @Transactional(readOnly = true)
-    public List<AppointmentResponse> listAppointments(String authenticatedEmail) {
-        User owner = findAuthenticatedUser(authenticatedEmail);
+    public List<AppointmentResponse> listAppointments(String authenticatedId) {
+        User owner = findAuthenticatedUser(authenticatedId);
 
         return appointmentRepository.findByOwnerIdOrderByStartsAtAscTitleAsc(owner.getId())
                 .stream()
@@ -43,8 +43,8 @@ public class AppointmentService {
     }
 
     @Transactional(readOnly = true)
-    public List<AppointmentResponse> listUpcomingAppointments(String authenticatedEmail) {
-        User owner = findAuthenticatedUser(authenticatedEmail);
+    public List<AppointmentResponse> listUpcomingAppointments(String authenticatedId) {
+        User owner = findAuthenticatedUser(authenticatedId);
         LocalDateTime now = LocalDateTime.now(clock);
 
         return appointmentRepository.findByOwnerIdAndStartsAtGreaterThanEqualOrderByStartsAtAscTitleAsc(
@@ -57,8 +57,8 @@ public class AppointmentService {
     }
 
     @Transactional
-    public AppointmentResponse createAppointment(String authenticatedEmail, AppointmentRequest request) {
-        User owner = findAuthenticatedUser(authenticatedEmail);
+    public AppointmentResponse createAppointment(String authenticatedId, AppointmentRequest request) {
+        User owner = findAuthenticatedUser(authenticatedId);
         Contact contact = findOptionalOwnedContact(request.contactId(), owner.getId());
         Appointment appointment = new Appointment(
                 owner,
@@ -74,8 +74,8 @@ public class AppointmentService {
     }
 
     @Transactional(readOnly = true)
-    public AppointmentResponse getAppointment(String authenticatedEmail, Long appointmentId) {
-        User owner = findAuthenticatedUser(authenticatedEmail);
+    public AppointmentResponse getAppointment(String authenticatedId, Long appointmentId) {
+        User owner = findAuthenticatedUser(authenticatedId);
         Appointment appointment = findOwnedAppointment(appointmentId, owner.getId());
 
         return AppointmentResponse.from(appointment);
@@ -83,13 +83,14 @@ public class AppointmentService {
 
     @Transactional
     public AppointmentResponse updateAppointment(
-            String authenticatedEmail,
+            String authenticatedId,
             Long appointmentId,
             AppointmentRequest request
     ) {
-        User owner = findAuthenticatedUser(authenticatedEmail);
+        User owner = findAuthenticatedUser(authenticatedId);
         Appointment appointment = findOwnedAppointment(appointmentId, owner.getId());
         Contact contact = findOptionalOwnedContact(request.contactId(), owner.getId());
+        Revisions.require(request.version(), appointment.getVersion());
         appointment.updateDetails(
                 contact,
                 normalizeRequired(request.title()),
@@ -99,19 +100,21 @@ public class AppointmentService {
                 normalizeOptional(request.description())
         );
 
+        appointmentRepository.flush();
         return AppointmentResponse.from(appointment);
     }
 
     @Transactional
-    public void deleteAppointment(String authenticatedEmail, Long appointmentId) {
-        User owner = findAuthenticatedUser(authenticatedEmail);
+    public void deleteAppointment(String authenticatedId, Long appointmentId, Long version) {
+        User owner = findAuthenticatedUser(authenticatedId);
         Appointment appointment = findOwnedAppointment(appointmentId, owner.getId());
+        if (version != null) Revisions.require(version, appointment.getVersion());
 
         appointmentRepository.delete(appointment);
     }
 
-    private User findAuthenticatedUser(String authenticatedEmail) {
-        return userRepository.findByEmail(normalizeEmail(authenticatedEmail))
+    private User findAuthenticatedUser(String authenticatedId) {
+        return userRepository.findById(Long.valueOf(authenticatedId))
                 .orElseThrow(() -> new UsernameNotFoundException("User not found"));
     }
 
@@ -129,9 +132,6 @@ public class AppointmentService {
                 .orElseThrow(() -> new ContactNotFoundException(contactId));
     }
 
-    private String normalizeEmail(String email) {
-        return email.trim().toLowerCase(Locale.ROOT);
-    }
 
     private String normalizeRequired(String value) {
         return value.trim();

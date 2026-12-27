@@ -19,8 +19,6 @@ describe('contacts api mapping', () => {
       firstName: 'Brian',
       lastName: 'Silva',
       birthdate: '2000-05-10',
-      gender: 'MASCULINO',
-      sexuality: 'HETEROSSEXUAL',
       relationship: 'AMIGO',
       phones: [{ phone: '(31) 99999-0000', type: 'PERSONAL' }],
       emails: [{ email: 'brian@example.com', type: 'PERSONAL' }],
@@ -43,11 +41,11 @@ describe('contacts api mapping', () => {
       celebrations: ['dia_namorados'],
     })
 
+    expect(payload).not.toHaveProperty('gender')
+    expect(payload).not.toHaveProperty('sexuality')
     expect(payload).toMatchObject({
       name: 'Brian Silva',
       birthday: '2000-05-10',
-      gender: 'MASCULINO',
-      sexuality: 'HETEROSSEXUAL',
       relationship: 'AMIGO',
       jobTitle: 'Frontend Developer',
       organization: 'Acme',
@@ -67,8 +65,6 @@ describe('contacts api mapping', () => {
       organization: 'Studio Norte',
       jobTitle: 'Designer',
       birthday: '1998-03-15',
-      gender: 'FEMININO',
-      sexuality: 'BISSEXUAL',
       relationship: 'AMIGO',
       phoneNumbers: [{ id: 2, label: 'PERSONAL', number: '31988887777' }],
       emailAddresses: [{ id: 3, label: 'WORK', email: 'ana@studio.com' }],
@@ -91,6 +87,8 @@ describe('contacts api mapping', () => {
       updatedAt: '2026-06-02T10:00:00',
     }, [{ id: 1, name: 'Friends', color: '#3B82F6' }], ['dia_amigos'])
 
+    expect(mapped).not.toHaveProperty('gender')
+    expect(mapped).not.toHaveProperty('sexuality')
     expect(mapped).toMatchObject({
       id: 7,
       firstName: 'Ana',
@@ -98,8 +96,6 @@ describe('contacts api mapping', () => {
       fullName: 'Ana Maria Costa',
       company: 'Studio Norte',
       profession: 'Designer',
-      gender: 'FEMININO',
-      sexuality: 'BISSEXUAL',
       relationship: 'AMIGO',
       groups: [{ id: 1, name: 'Friends', color: '#3B82F6' }],
       celebrations: ['dia_amigos'],
@@ -107,4 +103,26 @@ describe('contacts api mapping', () => {
       emails: [{ id: 3, email: 'ana@studio.com', type: 'WORK' }],
     })
   })
+
+  it('preserves a multiline note and the complete address without synthesizing a name', () => {
+    const payload = toBackendContactPayload({
+      notes: 'Linha um\nLinha dois',
+      address: { street: 'Rua de Teste, 45, Bairro Demo' },
+    })
+    expect(payload.name).toBe('')
+    expect(payload.notes).toBe('Linha um\nLinha dois')
+    expect(payload.address?.street).toBe('Rua de Teste, 45, Bairro Demo')
+  })
+})
+
+it('sends the original revisions, explicit removals and actual academic status', () => {
+  const payload = toBackendContactPayload({
+    firstName: 'Demo', version: 4, occupations: [], celebrations: ['natal'],
+    academicFormations: [{ id: 11, version: 2, institution: 'Lab', status: 'TRANCADO' }],
+  })
+  expect(payload).toMatchObject({
+    version: 4, occupations: [], celebrations: ['CHRISTMAS'],
+    academicFormations: [{ id: 11, version: 2, institution: 'Lab', status: 'TRANCADO' }],
+  })
+  expect(toBackendContactPayload({ firstName: 'Demo' }).occupations).toBeUndefined()
 })

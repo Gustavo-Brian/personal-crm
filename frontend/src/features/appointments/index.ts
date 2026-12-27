@@ -1,14 +1,14 @@
 import { CalendarCheck } from 'lucide-react'
 import type { FeatureConfig } from '../../core/registry/types'
-import AppointmentsPage from './pages/AppointmentsPage'
+import AgendaPage, { agendaTabs } from './pages/AgendaPage'
 
 export const appointmentsFeature: FeatureConfig = {
   id: 'appointments',
-  label: 'Compromissos',
+  label: 'Agenda',
   icon: CalendarCheck,
-  path: '/appointments',
+  path: '/agenda',
   order: 4,
-  routes: [{ path: '/appointments', element: AppointmentsPage }],
+  routes: agendaTabs.map(({ path }) => ({ path, element: AgendaPage })),
 }
 
 export { appointmentsApi } from './api'

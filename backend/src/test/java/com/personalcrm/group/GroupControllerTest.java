@@ -96,6 +96,7 @@ class GroupControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
+                                  "version": 0,
                                   "name": "Inner Circle",
                                   "description": "",
                                   "colorHex": ""
@@ -158,6 +159,7 @@ class GroupControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
+                                  "version": 0,
                                   "name": "Valid Group",
                                   "description": "%s",
                                   "colorHex": "#22c55e"
@@ -198,6 +200,7 @@ class GroupControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
+                                  "version": 0,
                                   "name": "Stolen Group",
                                   "description": "Nope",
                                   "colorHex": "#111827"

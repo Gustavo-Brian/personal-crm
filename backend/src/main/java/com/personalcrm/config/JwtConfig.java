@@ -19,7 +19,7 @@ public class JwtConfig {
     @Bean
     public SecretKey jwtSecretKey(@Value("${app.jwt.secret}") String secret) {
         byte[] keyBytes = secret.getBytes(StandardCharsets.UTF_8);
-        if (keyBytes.length < 32) {
+        if (secret.isBlank() || keyBytes.length < 32) {
             throw new IllegalStateException("JWT secret must contain at least 32 bytes");
         }
         return new SecretKeySpec(keyBytes, "HmacSHA256");

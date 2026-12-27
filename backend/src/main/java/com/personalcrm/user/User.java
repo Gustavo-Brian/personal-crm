@@ -39,6 +39,18 @@ public class User {
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
 
+    @jakarta.persistence.Version
+    @Column(name = "session_version", nullable = false)
+    private long sessionVersion;
+
+    public long getSessionVersion() {
+        return sessionVersion;
+    }
+
+    public void invalidateSessions() {
+        updatedAt = LocalDateTime.now();
+    }
+
     protected User() {
     }
 

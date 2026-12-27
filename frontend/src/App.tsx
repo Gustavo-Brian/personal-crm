@@ -2,7 +2,6 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import AppLayout from './core/components/layout/AppLayout'
 import { FEATURES } from './core/registry/features'
 import LoginPage from './features/auth/pages/LoginPage'
-import CredentialsPage from './features/auth/pages/CredentialsPage'
 
 export default function App() {
   return (
@@ -16,7 +15,9 @@ export default function App() {
             <Route key={path} path={path} element={<Page />} />
           ))}
 
-          <Route path="/credentials" element={<CredentialsPage />} />
+          <Route path="/appointments" element={<Navigate to="/agenda" replace />} />
+          <Route path="/special-dates" element={<Navigate to="/agenda/celebrations" replace />} />
+          <Route path="/import" element={<Navigate to="/contacts/import" replace />} />
         </Route>
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Routes>

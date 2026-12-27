@@ -1,9 +1,9 @@
 package com.personalcrm.contact;
 
+import com.personalcrm.common.Revisions;
 import com.personalcrm.user.User;
 import com.personalcrm.user.UserRepository;
 import java.util.List;
-import java.util.Locale;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,8 +29,8 @@ public class ImportantDateService {
     }
 
     @Transactional(readOnly = true)
-    public List<ImportantDateResponse> listImportantDates(String authenticatedEmail, Long contactId) {
-        Contact contact = findOwnedContact(authenticatedEmail, contactId);
+    public List<ImportantDateResponse> listImportantDates(String authenticatedId, Long contactId) {
+        Contact contact = findOwnedContact(authenticatedId, contactId);
 
         return importantDateRepository.findByContactIdOrderByDateAscTitleAsc(contact.getId())
                 .stream()
@@ -40,11 +40,12 @@ public class ImportantDateService {
 
     @Transactional
     public ImportantDateResponse createImportantDate(
-            String authenticatedEmail,
+            String authenticatedId,
             Long contactId,
             ImportantDateRequest request
     ) {
-        Contact contact = findOwnedContact(authenticatedEmail, contactId);
+        Contact contact = findOwnedContact(authenticatedId, contactId);
+        contact.touch();
         ImportantDate importantDate = new ImportantDate(
                 contact,
                 normalizeRequired(request.title()),
@@ -60,8 +61,8 @@ public class ImportantDateService {
     }
 
     @Transactional(readOnly = true)
-    public ImportantDateResponse getImportantDate(String authenticatedEmail, Long contactId, Long importantDateId) {
-        findOwnedContact(authenticatedEmail, contactId);
+    public ImportantDateResponse getImportantDate(String authenticatedId, Long contactId, Long importantDateId) {
+        findOwnedContact(authenticatedId, contactId);
         ImportantDate importantDate = findImportantDate(contactId, importantDateId);
 
         return ImportantDateResponse.from(importantDate);
@@ -69,13 +70,15 @@ public class ImportantDateService {
 
     @Transactional
     public ImportantDateResponse updateImportantDate(
-            String authenticatedEmail,
+            String authenticatedId,
             Long contactId,
             Long importantDateId,
             ImportantDateRequest request
     ) {
-        Contact contact = findOwnedContact(authenticatedEmail, contactId);
+        Contact contact = findOwnedContact(authenticatedId, contactId);
+        contact.touch();
         ImportantDate importantDate = findImportantDate(contactId, importantDateId);
+        Revisions.require(request.version(), importantDate.getVersion());
         importantDate.updateDetails(
                 normalizeRequired(request.title()),
                 request.date(),
@@ -89,9 +92,11 @@ public class ImportantDateService {
     }
 
     @Transactional
-    public void deleteImportantDate(String authenticatedEmail, Long contactId, Long importantDateId) {
-        Contact contact = findOwnedContact(authenticatedEmail, contactId);
+    public void deleteImportantDate(String authenticatedId, Long contactId, Long importantDateId, Long version) {
+        Contact contact = findOwnedContact(authenticatedId, contactId);
+        contact.touch();
         ImportantDate importantDate = findImportantDate(contactId, importantDateId);
+        if (version != null) Revisions.require(version, importantDate.getVersion());
         boolean deletingBirthday = importantDate.getType() == ImportantDateType.BIRTHDAY;
 
         importantDateRepository.delete(importantDate);
@@ -101,8 +106,8 @@ public class ImportantDateService {
         }
     }
 
-    private Contact findOwnedContact(String authenticatedEmail, Long contactId) {
-        User owner = userRepository.findByEmail(normalizeEmail(authenticatedEmail))
+    private Contact findOwnedContact(String authenticatedId, Long contactId) {
+        User owner = userRepository.findById(Long.valueOf(authenticatedId))
                 .orElseThrow(() -> new UsernameNotFoundException("User not found"));
 
         return contactRepository.findByIdAndOwnerId(contactId, owner.getId())
@@ -114,9 +119,6 @@ public class ImportantDateService {
                 .orElseThrow(() -> new ImportantDateNotFoundException(importantDateId));
     }
 
-    private String normalizeEmail(String email) {
-        return email.trim().toLowerCase(Locale.ROOT);
-    }
 
     private String normalizeRequired(String value) {
         return value.trim();

@@ -9,7 +9,6 @@ import java.time.Clock;
 import java.time.Year;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Locale;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,7 +32,7 @@ public class SpecialDateService {
         this.associationRepository = associationRepository;
         this.contactRepository = contactRepository;
         this.userRepository = userRepository;
-        this.clock = Clock.systemUTC();
+        this.clock = Clock.systemDefaultZone();
     }
 
     @Transactional(readOnly = true)
@@ -43,11 +42,11 @@ public class SpecialDateService {
 
     @Transactional(readOnly = true)
     public List<ContactSpecialDateResponse> listContactSpecialDates(
-            String authenticatedEmail,
+            String authenticatedId,
             Long contactId,
             Integer year
     ) {
-        User owner = findAuthenticatedUser(authenticatedEmail);
+        User owner = findAuthenticatedUser(authenticatedId);
         Contact contact = findOwnedContact(contactId, owner.getId());
         int resolvedYear = resolveYear(year);
 
@@ -62,13 +61,14 @@ public class SpecialDateService {
 
     @Transactional
     public ContactSpecialDateResponse associateContactWithSpecialDate(
-            String authenticatedEmail,
+            String authenticatedId,
             Long contactId,
             ContactSpecialDateRequest request,
             Integer year
     ) {
-        User owner = findAuthenticatedUser(authenticatedEmail);
+        User owner = findAuthenticatedUser(authenticatedId);
         Contact contact = findOwnedContact(contactId, owner.getId());
+        contact.touch();
         int resolvedYear = resolveYear(year);
         ContactSpecialDateAssociation association = associationRepository
                 .findByContactIdAndCode(contact.getId(), request.code())
@@ -81,12 +81,13 @@ public class SpecialDateService {
 
     @Transactional
     public void removeContactSpecialDate(
-            String authenticatedEmail,
+            String authenticatedId,
             Long contactId,
             Long associationId
     ) {
-        User owner = findAuthenticatedUser(authenticatedEmail);
+        User owner = findAuthenticatedUser(authenticatedId);
         Contact contact = findOwnedContact(contactId, owner.getId());
+        contact.touch();
         ContactSpecialDateAssociation association = associationRepository
                 .findByIdAndContactId(associationId, contact.getId())
                 .orElseThrow(() -> new SpecialDateAssociationNotFoundException(associationId));
@@ -107,8 +108,8 @@ public class SpecialDateService {
         return resolvedYear;
     }
 
-    private User findAuthenticatedUser(String authenticatedEmail) {
-        return userRepository.findByEmail(normalizeEmail(authenticatedEmail))
+    private User findAuthenticatedUser(String authenticatedId) {
+        return userRepository.findById(Long.valueOf(authenticatedId))
                 .orElseThrow(() -> new UsernameNotFoundException("User not found"));
     }
 
@@ -117,7 +118,4 @@ public class SpecialDateService {
                 .orElseThrow(() -> new ContactNotFoundException(contactId));
     }
 
-    private String normalizeEmail(String email) {
-        return email.trim().toLowerCase(Locale.ROOT);
-    }
 }

@@ -1,6 +1,7 @@
 package com.personalcrm.auth;
 
 import com.personalcrm.auth.jwt.JwtTokenService;
+import com.personalcrm.auth.jwt.Session;
 import com.personalcrm.user.User;
 import com.personalcrm.user.UserRepository;
 import java.util.Locale;
@@ -27,9 +28,8 @@ public class UserCredentialsService {
     }
 
     @Transactional
-    public AuthenticatedUserResponse updateCredentials(String authenticatedEmail, UpdateCredentialsRequest request) {
-        User user = userRepository.findByEmail(normalizeEmail(authenticatedEmail))
-                .orElseThrow(() -> new UsernameNotFoundException("User not found"));
+    public AuthenticatedUserResponse updateCredentials(Session session, UpdateCredentialsRequest request) {
+        User user = currentUser(session);
 
         if (!passwordEncoder.matches(request.currentPassword(), user.getPasswordHash())) {
             throw new InvalidCurrentPasswordException();
@@ -49,7 +49,21 @@ public class UserCredentialsService {
             user.updatePasswordHash(passwordEncoder.encode(request.newPassword()));
         }
 
-        return AuthenticatedUserResponse.from(user, jwtTokenService.generateToken(user));
+        user.invalidateSessions();
+        userRepository.flush();
+        String token = jwtTokenService.generateToken(user);
+        return AuthenticatedUserResponse.from(user, token, jwtTokenService.getExpiresAt(token));
+    }
+
+    @Transactional
+    public void logout(Session session) {
+        currentUser(session).invalidateSessions();
+    }
+
+    private User currentUser(Session session) {
+        return userRepository.findById(session.id())
+                .filter(user -> user.getSessionVersion() == session.version())
+                .orElseThrow(() -> new UsernameNotFoundException("Session expired"));
     }
 
     private String normalizeEmail(String email) {

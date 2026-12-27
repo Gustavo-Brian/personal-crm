@@ -1,9 +1,9 @@
 package com.personalcrm.contact;
 
+import com.personalcrm.common.Revisions;
 import com.personalcrm.user.User;
 import com.personalcrm.user.UserRepository;
 import java.util.List;
-import java.util.Locale;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,8 +26,8 @@ public class AcademicFormationService {
     }
 
     @Transactional(readOnly = true)
-    public List<AcademicFormationResponse> listFormations(String authenticatedEmail, Long contactId) {
-        Contact contact = findOwnedContact(authenticatedEmail, contactId);
+    public List<AcademicFormationResponse> listFormations(String authenticatedId, Long contactId) {
+        Contact contact = findOwnedContact(authenticatedId, contactId);
 
         return academicFormationRepository.findByContactIdOrderByStartDateDescInstitutionAsc(contact.getId())
                 .stream()
@@ -37,11 +37,12 @@ public class AcademicFormationService {
 
     @Transactional
     public AcademicFormationResponse createFormation(
-            String authenticatedEmail,
+            String authenticatedId,
             Long contactId,
             AcademicFormationRequest request
     ) {
-        Contact contact = findOwnedContact(authenticatedEmail, contactId);
+        Contact contact = findOwnedContact(authenticatedId, contactId);
+        contact.touch();
         AcademicFormation formation = new AcademicFormation(
                 contact,
                 normalizeRequired(request.institution()),
@@ -52,12 +53,13 @@ public class AcademicFormationService {
                 normalizeOptional(request.description())
         );
 
+        formation.updateStatus(request.status());
         return AcademicFormationResponse.from(academicFormationRepository.save(formation));
     }
 
     @Transactional(readOnly = true)
-    public AcademicFormationResponse getFormation(String authenticatedEmail, Long contactId, Long formationId) {
-        findOwnedContact(authenticatedEmail, contactId);
+    public AcademicFormationResponse getFormation(String authenticatedId, Long contactId, Long formationId) {
+        findOwnedContact(authenticatedId, contactId);
         AcademicFormation formation = findFormation(contactId, formationId);
 
         return AcademicFormationResponse.from(formation);
@@ -65,13 +67,15 @@ public class AcademicFormationService {
 
     @Transactional
     public AcademicFormationResponse updateFormation(
-            String authenticatedEmail,
+            String authenticatedId,
             Long contactId,
             Long formationId,
             AcademicFormationRequest request
     ) {
-        findOwnedContact(authenticatedEmail, contactId);
+        Contact contact = findOwnedContact(authenticatedId, contactId);
+        contact.touch();
         AcademicFormation formation = findFormation(contactId, formationId);
+        Revisions.require(request.version(), formation.getVersion());
         formation.updateDetails(
                 normalizeRequired(request.institution()),
                 normalizeOptional(request.degree()),
@@ -81,19 +85,23 @@ public class AcademicFormationService {
                 normalizeOptional(request.description())
         );
 
+        formation.updateStatus(request.status());
+        academicFormationRepository.flush();
         return AcademicFormationResponse.from(formation);
     }
 
     @Transactional
-    public void deleteFormation(String authenticatedEmail, Long contactId, Long formationId) {
-        findOwnedContact(authenticatedEmail, contactId);
+    public void deleteFormation(String authenticatedId, Long contactId, Long formationId, Long version) {
+        Contact contact = findOwnedContact(authenticatedId, contactId);
+        contact.touch();
         AcademicFormation formation = findFormation(contactId, formationId);
+        if (version != null) Revisions.require(version, formation.getVersion());
 
         academicFormationRepository.delete(formation);
     }
 
-    private Contact findOwnedContact(String authenticatedEmail, Long contactId) {
-        User owner = userRepository.findByEmail(normalizeEmail(authenticatedEmail))
+    private Contact findOwnedContact(String authenticatedId, Long contactId) {
+        User owner = userRepository.findById(Long.valueOf(authenticatedId))
                 .orElseThrow(() -> new UsernameNotFoundException("User not found"));
 
         return contactRepository.findByIdAndOwnerId(contactId, owner.getId())
@@ -105,9 +113,6 @@ public class AcademicFormationService {
                 .orElseThrow(() -> new AcademicFormationNotFoundException(formationId));
     }
 
-    private String normalizeEmail(String email) {
-        return email.trim().toLowerCase(Locale.ROOT);
-    }
 
     private String normalizeRequired(String value) {
         return value.trim();

@@ -20,7 +20,6 @@ import com.personalcrm.specialdate.ContactSpecialDateAssociationRepository;
 import com.personalcrm.user.User;
 import com.personalcrm.user.UserRepository;
 import java.time.LocalDate;
-import java.time.ZoneOffset;
 import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -145,7 +144,7 @@ class DashboardControllerTest {
     @Test
     void returnsBirthdaysByNextAnnualOccurrence() throws Exception {
         String token = createTokenFor("Birthday Owner", "dashboard-birthday@example.com");
-        LocalDate nextBirthday = LocalDate.now(ZoneOffset.UTC).plusDays(5);
+        LocalDate nextBirthday = LocalDate.now().plusDays(5);
         String birthDate = LocalDate.of(2000, nextBirthday.getMonth(), nextBirthday.getDayOfMonth()).toString();
 
         Long contactId = createContact(token, "Birthday Contact", birthDate);
@@ -159,6 +158,27 @@ class DashboardControllerTest {
                 .andExpect(jsonPath("$.upcomingEvents[0].importantDateType").value("BIRTHDAY"))
                 .andExpect(jsonPath("$.upcomingEvents[0].eventDate").value(nextBirthday.toString()))
                 .andExpect(jsonPath("$.upcomingEvents[0].contactId").value(contactId));
+    }
+
+    @Test
+    void listsPersonalDatesAcrossTheYearWithoutMixingOwnersOrAppointments() throws Exception {
+        String token = createTokenFor("Dates Demo", "dates@example.invalid");
+        String other = createTokenFor("Other Demo", "other@example.invalid");
+        LocalDate today = LocalDate.now();
+        Long contact = createContact(token, "Contact Demo", today.withYear(2000).toString());
+        createImportantDate(token, contact, "Tomorrow", today.plusDays(1).toString());
+        createImportantDate(token, contact, "Past", today.minusDays(1).toString());
+        createAppointment(token, "Meeting", today.plusDays(1) + "T10:00:00", contact);
+        createImportantDate(other, createContact(other, "Other"), "Private", today.toString());
+
+        mockMvc.perform(get("/dashboard/important-dates")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(token)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(2)))
+                .andExpect(jsonPath("$[0].importantDateType").value("BIRTHDAY"))
+                .andExpect(jsonPath("$[0].eventDate").value(today.toString()))
+                .andExpect(jsonPath("$[1].title").value("Tomorrow"))
+                .andExpect(jsonPath("$[1].contactId").value(contact));
     }
 
     private Long createContact(String token, String name) throws Exception {

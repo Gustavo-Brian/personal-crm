@@ -1,3 +1,4 @@
+import ImportPage from './imports/pages/ImportPage'
 import { Users } from 'lucide-react'
 import type { FeatureConfig } from '../../core/registry/types'
 import ContactsPage    from './pages/ContactsPage'
@@ -11,6 +12,7 @@ export const contactsFeature: FeatureConfig = {
   path:  '/contacts',
   order: 2,
   routes: [
+    { path: '/contacts/import', element: ImportPage },
     { path: '/contacts',         element: ContactsPage      },
     { path: '/contacts/new',     element: ContactFormPage   },
     { path: '/contacts/:id',     element: ContactDetailPage },
@@ -19,5 +21,4 @@ export const contactsFeature: FeatureConfig = {
 }
 
 export { contactsApi } from './api'
-export { useContacts } from './hooks'
-export type { Contact, ContactRequest, ImportantDate, Note } from './types'
+export type { Contact, ContactRequest, ImportantDate } from './types'
